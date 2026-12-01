@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { profile } from '@/lib/data';
 import HeroDim from './HeroDim';
 import { HERO_MOODS, HeroMood } from './HeroMood';
@@ -51,7 +51,8 @@ export default function Hero() {
           than the nav floating above the whole page. */}
       <header
         onClick={(e) => e.stopPropagation()}
-        className="v2-container flex justify-between pt-6 md:items-center md:pt-8"
+        className="v2-container v2-enter flex justify-between pt-6 md:items-center md:pt-8"
+        style={{ '--enter-from': '-1rem', '--enter-delay': '0.2s' } as CSSProperties}
       >
         <a href="#v2-home" onClick={onJump('#v2-home')} className="v2-display text-xl md:text-2xl">
           {wordmark}
@@ -71,7 +72,10 @@ export default function Hero() {
         </nav>
       </header>
 
-      <div className="v2-container text-sm">
+      <div
+        className="v2-container v2-enter text-sm"
+        style={{ '--enter-delay': '0.1s' } as CSSProperties}
+      >
         <p className="text-black/65">Mood isn&rsquo;t fixed</p>
         <button
           type="button"
@@ -95,7 +99,12 @@ export default function Hero() {
 
       <div>
         <div className="v2-container relative">
-          <h1 aria-label={wordmark}>
+          {/* Rises into place as the loading curtain parts (preloader.css). */}
+          <h1
+            aria-label={wordmark}
+            className="v2-enter"
+            style={{ '--enter-from': '18%' } as CSSProperties}
+          >
             {/* Only one of these is ever displayed, so screen readers still
                 see the name once. */}
             <span className="block md:hidden">

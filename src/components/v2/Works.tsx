@@ -65,13 +65,6 @@ export default function Works({ year }: { year: number }) {
               <br />
               Works<span className="text-(--v2-accent)">.</span>
             </h2>
-            <a
-              href="#v2-contact"
-              onClick={onJump('#v2-contact')}
-              className="v2-label v2-underline mt-6 inline-flex w-fit items-center gap-2 text-white/70 hover:text-white"
-            >
-              <span className="text-(--v2-accent)">&rarr;</span> Contact Now
-            </a>
           </div>
 
           <div ref={column} className="mx-auto flex w-full flex-col">
@@ -81,7 +74,9 @@ export default function Works({ year }: { year: number }) {
           </div>
 
           <div className="md:sticky md:top-0 md:flex md:h-screen md:items-center md:justify-end">
-            <SwapButton href="/v1#projects">View All</SwapButton>
+            <SwapButton href="#v2-contact" onClick={onJump('#v2-contact')}>
+              Contact Now
+            </SwapButton>
           </div>
         </div>
       </div>

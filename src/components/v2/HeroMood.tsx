@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import {
   Alignment,
   DeprecationKeys,
@@ -63,7 +63,9 @@ export function HeroMood({ mood, playing }: { mood: number; playing: boolean }) 
   return (
     <span
       ref={setContainerRef}
-      className="hero-mood"
+      // Shows up last, once the wordmark has landed (preloader.css).
+      className="hero-mood v2-enter"
+      style={{ '--enter-from': '0px', '--enter-delay': '0.35s' } as CSSProperties}
       aria-hidden="true"
       data-mood={HERO_MOODS[mood]}
     >

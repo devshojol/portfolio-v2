@@ -25,7 +25,7 @@ export default function About({ year }: { year: number }) {
 
         {/* Indented opening line, as in the reference — the paragraph starts
             mid-measure and runs to the right edge. */}
-        <Reveal
+        {/* <Reveal
           y={24}
           offset={80}
           className="mt-14 indent-[12%] text-[clamp(1.6rem,4.3vw,3.6rem)] leading-[1.06] font-normal tracking-[-0.024em] text-white md:mt-20"
@@ -34,9 +34,9 @@ export default function About({ year }: { year: number }) {
             {statement}
             <span className="align-super text-[0.45em] text-(--v2-accent)">&reg;</span>
           </p>
-        </Reveal>
+        </Reveal> */}
 
-        <div className="mt-16 grid gap-4 md:mt-24 md:grid-cols-2 md:gap-6">
+        <div className="mt-10 grid gap-4 md:mt-20 md:grid-cols-2 md:gap-6">
           {/* The portrait fills its panel, so it carries no padding of its own. */}
           <Reveal
             y={24}
@@ -67,9 +67,10 @@ export default function About({ year }: { year: number }) {
             <SwapButton
               href={profile.resumeUrl}
               external
+              tone="action"
               className="mt-8"
               lead={
-                <span className="block h-1.5 w-1.5 rounded-full bg-(--v2-accent) transition-colors duration-300 group-hover:bg-black" />
+                <span className="block h-1.5 w-1.5 rounded-full bg-black transition-colors duration-300 group-hover:bg-(--v2-accent)" />
               }
             >
               View Resume

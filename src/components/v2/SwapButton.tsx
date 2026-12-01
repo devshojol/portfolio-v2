@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 /**
  * Button whose label swaps on hover: the resting label slides up out of a
@@ -11,12 +11,19 @@ import type { ReactNode } from 'react';
  *
  * `tone` picks which panel it is sitting on: "dark" on the paper sections,
  * "light" on the accent field, where the fill and the swapped label invert.
+ * "action" is the dark tone turned inside out for the one button a section
+ * most wants pressed: filled with the accent at rest, emptying on hover.
  */
 const TONES = {
   dark: {
     frame: 'border-white/25 text-white hover:border-(--v2-accent)',
     fill: 'bg-(--v2-accent)',
     swapped: 'text-black',
+  },
+  action: {
+    frame: 'border-(--v2-accent) bg-(--v2-accent) text-black',
+    fill: 'bg-(--v2-paper)',
+    swapped: 'text-white',
   },
   light: {
     frame: 'border-black/30 text-black hover:border-black',
@@ -36,6 +43,7 @@ export default function SwapButton({
   external,
   className = '',
   lead,
+  onClick,
 }: {
   href?: string;
   /** Render a submit button instead of a link. */
@@ -47,6 +55,8 @@ export default function SwapButton({
   className?: string;
   /** Optional mark before the label, e.g. the accent dot. */
   lead?: ReactNode;
+  /** For links that scroll within the page instead of navigating. */
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const t = TONES[tone];
 
@@ -84,13 +94,13 @@ export default function SwapButton({
   }
   if (external) {
     return (
-      <a href={href!} target="_blank" rel="noopener noreferrer" className={cls}>
+      <a href={href!} target="_blank" rel="noopener noreferrer" onClick={onClick} className={cls}>
         {body}
       </a>
     );
   }
   return (
-    <Link href={href!} className={cls}>
+    <Link href={href!} onClick={onClick} className={cls}>
       {body}
     </Link>
   );
