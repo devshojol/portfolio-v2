@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { HERO_MOODS_SRC } from './HeroMood';
 import './preloader.css';
 
+/** Set once the full loader has played in this browser tab. */
+const SEEN_KEY = 'v2-preloader-seen';
 /** Give up waiting and show the page anyway after this long. */
 const MAX_WAIT_MS = 8000;
 /** Leaving is normally over in about two seconds; never hold the page longer. */
@@ -13,15 +15,24 @@ const MAX_LEAVE_MS = 5000;
 // route does not replay it; a reload starts the module, and the curtain, afresh.
 let played = false;
 
+function seenBefore() {
+  try {
+    return sessionStorage.getItem(SEEN_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Full-screen curtain over the homepage while it loads. It is in the
  * server-rendered HTML, so it covers the page from the first paint.
  *
- * How much of it plays depends on how long loading really takes. The word and
- * the bar hold back for a moment (`--grace` in preloader.css). If everything
- * is ready within that moment, because the assets came from the cache, they
- * never appear and the curtains simply part. If it is not, as on a first
- * visit or a hard reload, the full loader plays and the curtains part after it.
+ * The first load in a browser tab always plays the full loader: the word, the
+ * bar, then the curtains. After that, how much plays depends on how long
+ * loading really takes. The word and the bar hold back for a moment (`--grace`
+ * in preloader.css). If everything is ready within that moment, because the
+ * assets came from the cache, they never appear and the curtains simply part.
+ * If it is not, as on a hard reload, the full loader plays again.
  */
 export default function Preloader() {
   const [state, setState] = useState<'loading' | 'done' | 'gone'>(played ? 'gone' : 'loading');
@@ -56,7 +67,7 @@ export default function Preloader() {
         const delay = animation.effect?.getComputedTiming().delay ?? 0;
         return Number(animation.currentTime ?? 0) > delay;
       });
-      if (intro.length > 0 && !begun && !visible) {
+      if (intro.length > 0 && !begun && !visible && seenBefore()) {
         // Loaded before anything showed: skip the word and the bar.
         setMode('short');
       } else {
@@ -84,6 +95,11 @@ export default function Preloader() {
       if (finished) return;
       finished = true;
       played = true;
+      try {
+        sessionStorage.setItem(SEEN_KEY, '1');
+      } catch {
+        // Private mode: the full loader simply plays again next time.
+      }
       setState('gone');
     };
     // Leave when the curtains and the hero's arrival have actually finished,
