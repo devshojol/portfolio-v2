@@ -3,10 +3,11 @@
 //
 //   node scripts/build-hero-moods-riv.mjs
 //
-// State machine "Moods", number input "mood" (0-3) crossfades between scenes.
+// State machine "Moods": number input "mood" (0-3) picks the loop, and a change
+// of mood blends the character's pose from one loop into the next.
 // The drawings are authored below as SVG-style paths; motion is described as
-// functions of time and baked to one linear key per frame. Pass
-// `--preview <dir>` to also write an SVG film strip of each loop.
+// functions of time and baked to linear keys. Pass `--preview <dir>` to also
+// write an SVG film strip of each loop and of the changes between them.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ const OUT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../public/v2/
 // Scenes are drawn on a 240x194 artboard with the floor at y=190.
 const STAGE = { w: 240, h: 194 };
 const FPS = 60;
-const CROSSFADE_MS = 240;
+const BLEND_MS = 550; // how long one mood takes to become the next
 const W = 0xffffffff;
 const B = 0xff000000;
 const DEG = Math.PI / 180;
@@ -247,43 +248,58 @@ function bone(pass, { name, at = [0, 0], angle, length, r }, children = []) {
 }
 const inFill = (pass, ...shapes) => (pass === 'fill' ? shapes : []);
 
-function headArt({ asleep = false, headphones = false }) {
-  return [
-    // Neck and face, open at the bottom where the collar covers it.
-    p(
-      'M-6 3L-6.5-12Q-11-18-10.5-27Q-9.5-39.5 3-39.5Q12-39 14-31L14.5-26.5L19-20.5L15.5-19L16-16.2L14.6-14.6Q15.5-10.5 10.5-9.5L5.5-10L5.5 3',
-      { fill: W }
-    ),
-    p(
-      'M13.5-33L16.5-37.5Q9-44.5 0-44Q-12.5-43.5-14-31Q-15-22-9.5-15.5L-7-21Q-4.5-22-4-26.5L1.5-25.5Q2-31 6-32.5Z',
-      { fill: B, sw: 1.2 }
-    ),
-    ellipse(-2.6, -21.5, 2.5, 3.5, { fill: W, sw: 1.8 }),
-    p(asleep ? 'M7.6-24.6q2.2 1.8 4.4 0' : 'M9.6-26.2v2.4', { sw: asleep ? 1.8 : 2.4 }),
-    !asleep && p('M7-30l5.4-.6', { sw: 1.6 }),
-    p(asleep ? 'M12.4-14.8h2.6' : 'M11.4-15.4q2 1.5 4.2.3', { sw: 1.6 }),
-    headphones && p('M-2.6-24Q-5.5-47.5 5-46', { sw: 6 }),
-    headphones && p('M-2.6-24Q-5.5-47.5 5-46', { stroke: W, sw: 1.8 }),
-    headphones && roundRect(-8.6, -29.5, 12, 15, 5, { fill: W }),
-    headphones && roundRect(-5.6, -26.5, 6, 9, 3, { fill: B, stroke: null }),
-    headphones && p('M-2-15.5Q4-8.5 11.5-11.5', { sw: 1.8 }),
-  ];
-}
+// Clothing and accessories that only some moods wear. Each is a group that an
+// animation shows or hides, so a mood change fades them along with the pose.
+const LOOKS = [
+  'awake',
+  'asleep',
+  'headphones',
+  'pad',
+  'dark',
+  'light',
+  'kit',
+  'shorts',
+  'socks',
+  'shoes',
+  'barefoot',
+];
+const FIRST_LOOK = ['asleep', 'light', 'barefoot']; // the file opens on Sleeping
+const look = (name, children) =>
+  g({ name: `look-${name}`, opacity: FIRST_LOOK.includes(name) ? 1 : 0 }, children);
 
-const SHOE = [
-  p('M-7.4-3.4L-7.8 6.2L17 6.2Q19.6 2.6 14.4 0.4L6.4-5Z', { fill: B, sw: 1.6 }),
-  p('M-6.8 4.3H16.4', { stroke: W, sw: 1.3 }),
+const HEAD = [
+  // Neck and face, open at the bottom where the collar covers it.
+  p(
+    'M-6 3L-6.5-12Q-11-18-10.5-27Q-9.5-39.5 3-39.5Q12-39 14-31L14.5-26.5L19-20.5L15.5-19L16-16.2L14.6-14.6Q15.5-10.5 10.5-9.5L5.5-10L5.5 3',
+    { fill: W }
+  ),
+  p(
+    'M13.5-33L16.5-37.5Q9-44.5 0-44Q-12.5-43.5-14-31Q-15-22-9.5-15.5L-7-21Q-4.5-22-4-26.5L1.5-25.5Q2-31 6-32.5Z',
+    { fill: B, sw: 1.2 }
+  ),
+  ellipse(-2.6, -21.5, 2.5, 3.5, { fill: W, sw: 1.8 }),
+  look('awake', [
+    g({ name: 'blink', origin: [9.6, -25] }, [p('M9.6-26.2v2.4', { sw: 2.4 })]),
+    p('M7-30l5.4-.6', { sw: 1.6 }),
+    p('M11.4-15.4q2 1.5 4.2.3', { sw: 1.6 }),
+  ]),
+  look('asleep', [p('M7.6-24.6q2.2 1.8 4.4 0', { sw: 1.8 }), p('M12.4-14.8h2.6', { sw: 1.6 })]),
+  look('headphones', [
+    p('M-2.6-24Q-5.5-47.5 5-46', { sw: 6 }),
+    p('M-2.6-24Q-5.5-47.5 5-46', { stroke: W, sw: 1.8 }),
+    roundRect(-8.6, -29.5, 12, 15, 5, { fill: W }),
+    roundRect(-5.6, -26.5, 6, 9, 3, { fill: B, stroke: null }),
+    p('M-2-15.5Q4-8.5 11.5-11.5', { sw: 1.8 }),
+  ]),
 ];
-const SOCK = [
-  p('M-6.2-4L-6.8 4Q-6.8 6.8-3.6 6.8L11 6.8Q15 6 13 2.6L6.2-4.6Z', { fill: W, sw: 2.2 }),
-];
+
+const TORSO = 'M-7-53Q-14.5-45-14-30Q-13.5-12-12 4.5L11.5 5.5Q14-14 14-30Q14-46 8-53Z';
 
 /**
- * @param id    prefix for the joint names, e.g. `fb` gives `fb-legF-thigh`
- * @param pose  a solved pose (see `posed`); the pose the file opens in
- * @param look  shorts, socks, kit, asleep, headphones, barefoot, whiteTop, hold
+ * The character, in the pose the file opens in. Joint names are prefixed with
+ * `id`, e.g. `me-legF-thigh`; `rig` animates them.
  */
-function person(id, pose, look = {}) {
+function person(id, pose) {
   const n = (part) => `${id}-${part}`;
   const both = (build) => [build('outline'), build('fill')];
 
@@ -309,17 +325,26 @@ function person(id, pose, look = {}) {
               r: [6.2, 5.2],
             },
             [
-              ...inFill(pass, ...(look.hold?.[side] ?? [])),
+              // The gamepad sits in the near hand.
+              ...inFill(
+                pass,
+                side === 'armF' &&
+                  look('pad', [
+                    roundRect(-4, 17, 14, 22, 5, { fill: B, sw: 1.4 }),
+                    p('M6.5 22v.1M6.5 34v.1', { stroke: W, sw: 2.4 }),
+                  ])
+              ),
               pass === 'outline'
                 ? ellipse(0, REACH, 6.2, 6.8, { fill: B, stroke: null })
                 : ellipse(0, REACH, 6.2 - LINE, 6.8 - LINE, { fill: W, stroke: null }),
             ]
           ),
-          // Short sleeve.
+          // Short sleeve: black on the dark top, a hem line on the white one.
           ...inFill(
             pass,
-            look.whiteTop ? p('M-4.2 9.5H4.2', { sw: 1.8 }) : capsule(8, 7, 6.8, B),
-            look.kit && p('M-6 6.5H6', { stroke: W, sw: 1.6 })
+            look('dark', [capsule(8, 7, 6.8, B)]),
+            look('light', [p('M-4.2 9.5H4.2', { sw: 1.8 })]),
+            look('kit', [p('M-6 6.5H6', { stroke: W, sw: 1.6 })])
           ),
         ]
       )
@@ -341,34 +366,44 @@ function person(id, pose, look = {}) {
               r: [8.4, 6.2],
             },
             [
-              ...inFill(pass, look.socks && p('M-5.4 6H5.4M-5.2 10.5H5.2', { sw: 2 })),
+              ...inFill(pass, look('socks', [p('M-5.4 6H5.4M-5.2 10.5H5.2', { sw: 2 })])),
               g(
                 { name: n(`${side}-foot`), y: SHIN, rot: -pose[side][2] },
-                inFill(pass, ...(look.barefoot ? SOCK : SHOE))
+                inFill(
+                  pass,
+                  look('shoes', [
+                    p('M-7.4-3.4L-7.8 6.2L17 6.2Q19.6 2.6 14.4 0.4L6.4-5Z', { fill: B, sw: 1.6 }),
+                    p('M-6.8 4.3H16.4', { stroke: W, sw: 1.3 }),
+                  ]),
+                  look('barefoot', [
+                    p('M-6.2-4L-6.8 4Q-6.8 6.8-3.6 6.8L11 6.8Q15 6 13 2.6L6.2-4.6Z', {
+                      fill: W,
+                      sw: 2.2,
+                    }),
+                  ])
+                )
               ),
             ]
           ),
           ...inFill(
             pass,
-            look.shorts && p('M-10.2-8L-12 21L11.6 21L10.2-8Z', { fill: W, sw: 2.4 })
+            look('shorts', [p('M-10.2-8L-12 21L11.6 21L10.2-8Z', { fill: W, sw: 2.4 })])
           ),
         ]
       )
     );
 
-  const torso = (children) => g({ name: n('torso'), rot: pose.torso }, children);
+  const torso = (children) => g({ name: n('torso'), rot: pose.torso, sx: pose.chest }, children);
   return g({ name: n('hips'), x: pose.x, y: pose.y }, [
     torso(arm('armB')),
     ...leg('legB'),
     ...leg('legF'),
     torso([
       g({ name: n('head'), x: NECK[0], y: NECK[1], rot: pose.head }, [
-        g({ sx: 1.15, sy: 1.15 }, headArt(look)),
+        g({ sx: 1.15, sy: 1.15 }, HEAD),
       ]),
-      p('M-7-53Q-14.5-45-14-30Q-13.5-12-12 4.5L11.5 5.5Q14-14 14-30Q14-46 8-53Z', {
-        fill: look.whiteTop ? W : B,
-        sw: look.whiteTop ? LINE : 1.5,
-      }),
+      p(TORSO, { fill: B, sw: 1.5 }),
+      look('light', [p(TORSO, { fill: W })]),
       ...arm('armF'),
     ]),
   ]);
@@ -395,9 +430,10 @@ function solve([rx, ry], [tx, ty], first, second, bend) {
  * Turns "hips here, hands and feet there" into joint angles.
  * handF/handB: [x, y] for the palm, or leave out and give armF/armB angles.
  * footF/footB: [x, y, pitch] for the ankle; pitch lifts the toes.
+ * chest: how far the ribs are out, 1 at rest.
  * F is the limb nearer the viewer, B the one behind the body.
  */
-function posed({ x, y, torso = 0, head = 0, handF, handB, armF, armB, footF, footB }) {
+function posed({ x, y, torso = 0, chest = 1, head = 0, handF, handB, armF, armB, footF, footB }) {
   const lean = torso * DEG;
   const shoulder = [
     x + SHOULDER[0] * Math.cos(lean) - SHOULDER[1] * Math.sin(lean),
@@ -416,6 +452,7 @@ function posed({ x, y, torso = 0, head = 0, handF, handB, armF, armB, footF, foo
     x,
     y,
     torso,
+    chest,
     head,
     armF: arm(handF, armF),
     armB: arm(handB, armB),
@@ -438,6 +475,7 @@ function rig(id, poseAt) {
     part('hips', X, (q) => q.x),
     part('hips', Y, (q) => q.y),
     part('torso', ROTATION, (q) => q.torso),
+    part('torso', SCALE_X, (q) => q.chest),
     part('head', ROTATION, (q) => q.head),
     ...limb('armF', ['upper', 'fore']),
     ...limb('armB', ['upper', 'fore']),
@@ -456,39 +494,37 @@ const mirror = (children) => g({ x: 240, sx: -1 }, children);
 const DESK = 72;
 const SEAT = [38, 134]; // hip joint of someone sitting on either chair
 
-function desk(x0, x1, depth = 22) {
-  const leg = (X3, Z3, foot) => line(P(X3, DESK - 3, Z3), P(X3, foot, Z3), { sw: 4 });
+/** A desk from x0 to x1, its top running from `near` (towards us) to `far`. */
+function desk(x0, x1, near, far) {
+  // White with an outline, so the legs still read where they cross the letters.
+  const leg = (X3, Z3, foot) => [
+    line(P(X3, DESK - 3, Z3), P(X3, foot, Z3), { sw: 5.6 }),
+    line(P(X3, DESK - 3, Z3), P(X3, foot, Z3), { stroke: W, sw: 2.2 }),
+  ];
   return {
     back: [
-      leg(x0 + 6, depth - 3, 0),
-      leg(x1 - 6, depth - 3, 0),
-      poly(
-        [P(x0, DESK, -depth), P(x0, DESK, depth), P(x0, DESK - 4, depth), P(x0, DESK - 4, -depth)],
-        { fill: W }
-      ),
-      poly(
-        [
-          P(x0, DESK, -depth),
-          P(x1, DESK, -depth),
-          P(x1, DESK - 4, -depth),
-          P(x0, DESK - 4, -depth),
-        ],
-        { fill: W }
-      ),
-      poly([P(x0, DESK, -depth), P(x1, DESK, -depth), P(x1, DESK, depth), P(x0, DESK, depth)], {
+      ...leg(x0 + 6, far - 3, 0),
+      ...leg(x1 - 6, far - 3, 0),
+      poly([P(x0, DESK, near), P(x0, DESK, far), P(x0, DESK - 4, far), P(x0, DESK - 4, near)], {
+        fill: W,
+      }),
+      poly([P(x0, DESK, near), P(x1, DESK, near), P(x1, DESK - 4, near), P(x0, DESK - 4, near)], {
+        fill: W,
+      }),
+      poly([P(x0, DESK, near), P(x1, DESK, near), P(x1, DESK, far), P(x0, DESK, far)], {
         fill: W,
       }),
     ],
     // The near legs stand in front of the sitter's shins.
-    front: [leg(x0 + 6, 3 - depth, 1.5), leg(x1 - 6, 3 - depth, 1.5)],
+    front: [...leg(x0 + 6, near + 3, 2.5), ...leg(x1 - 6, near + 3, 2.5)],
   };
 }
 
 /** A screen facing the sitter: `content` is drawn flat, `w` x `h`, upright. */
-function panel(X3, bottom, top, halfWidth, lean, w, h, content) {
-  const nearTop = P(X3 + lean, top, -halfWidth);
-  const farTop = P(X3 + lean, top, halfWidth);
-  const nearBottom = P(X3, bottom, -halfWidth);
+function panel(X3, bottom, top, near, far, lean, w, h, content) {
+  const nearTop = P(X3 + lean, top, near);
+  const farTop = P(X3 + lean, top, far);
+  const nearBottom = P(X3, bottom, near);
   return plane(
     nearTop,
     [(farTop[0] - nearTop[0]) / w, (farTop[1] - nearTop[1]) / w],
@@ -500,6 +536,13 @@ function panel(X3, bottom, top, halfWidth, lean, w, h, content) {
     ]
   );
 }
+
+/** The open eye closes for a moment at each of `times`. */
+const blink = (times, period) => ({
+  node: 'blink',
+  prop: SCALE_Y,
+  fn: (s) => (times.some((at) => Math.abs(wrap(s, period) - at) < 0.06) ? 0.12 : 1),
+});
 
 /* Sleeping: a slow breath; the z's are breathed out, not on their own clock. */
 
@@ -550,25 +593,34 @@ const zTracks = (name, order) => {
     { node: name, prop: ROTATION, fn: (s) => 7 * Math.sin((s - born) * 3.2 + 1) },
   ];
 };
+// A foot twitches once in the middle of the exhale.
+const twitch = keys([
+  [0, 72],
+  [3.2, 72],
+  [3.32, 58, OUT],
+  [3.5, 76],
+  [3.75, 72],
+  [SLEEP, 72],
+]);
 // Flat on the back, one knee up, a hand resting on the stomach.
 const sleepPose = (s) =>
   posed({
     x: 105,
     y: 178.4,
     torso: -90,
+    chest: 1 + 0.06 * breath(s), // lying down, the torso's width is its height
     head: 13 - 2 * delayed(breath, 0.25, SLEEP)(s),
     armF: [-11, 47 - 4 * breath(s)],
     armB: [-6, 20],
     footF: [146, 183, 0],
-    footB: [181, 181.5, 72],
+    footB: [181, 181.5, twitch(s)],
   });
 const sleepLoop = {
   name: 'sleep-loop',
   seconds: SLEEP,
   tracks: [
-    ...rig('sleep', sleepPose),
-    // The chest rises; lying down, the torso's width is its height.
-    { node: 'sleep-torso', prop: SCALE_X, fn: (s) => 1 + 0.06 * breath(s) },
+    ...rig('me', sleepPose),
+    blink([], SLEEP),
     ...zTracks('z1', 0),
     ...zTracks('z2', 1),
     ...zTracks('z3', 2),
@@ -583,19 +635,19 @@ const zed = (name, x, y, size) =>
     }),
   ]);
 
-const sleeping = [
-  mirror([
-    p('M8 190Q6 176 17 175L45 176Q52 177 51 190Z', { fill: W }),
-    person('sleep', sleepPose(0), { asleep: true, barefoot: true, whiteTop: true }),
-  ]),
-  zed('z1', 196, 136, 15),
-  zed('z2', 178, 110, 20),
-  zed('z3', 153, 85, 25),
-];
+const sleeping = {
+  name: 'Sleeping',
+  look: FIRST_LOOK,
+  back: [p('M8 190Q6 176 17 175L45 176Q52 177 51 190Z', { fill: W })],
+  front: [],
+  // Not mirrored with the rest: a flipped z reads as an s.
+  over: [zed('z1', 196, 136, 15), zed('z2', 178, 110, 20), zed('z3', 153, 85, 25)],
+};
 
-/* Working: two bursts of typing, a pause to think, then Enter. */
+/* Working: type, reach for the coffee and drink, type some more, then Enter. */
 
-const WORK = 6;
+const WORK = 7.5;
+const ENTER = 6.9;
 const TAPS_PER_SECOND = 8;
 const KEY_COLUMNS = [0, 4, -2, 5, 1, -3, 3, 6, -1, 2, -4, 4, 0, 5, -2, 1, 3, -3, 6, 0];
 // 1 while the fingers are on the keys, 0 while the hands are doing something else.
@@ -603,42 +655,13 @@ const typing = keys([
   [0, 0],
   [0.15, 0],
   [0.25, 1],
-  [2.3, 1],
-  [2.4, 0],
-  [3.5, 0],
-  [3.6, 1],
-  [5.15, 1],
-  [5.25, 0],
+  [2.2, 1],
+  [2.3, 0],
+  [4.95, 0],
+  [5.05, 1],
+  [6.6, 1],
+  [6.7, 0],
   [WORK, 0],
-]);
-// Between bursts: lift off while thinking, then reach across and hit Enter.
-const ENTER = 5.46;
-const handAwayX = keys([
-  [0, 0],
-  [5.2, 0],
-  [5.36, 6],
-  [5.62, 6],
-  [WORK, 0],
-]);
-const handAwayY = keys([
-  [0, -1.5],
-  [2.35, -1.5],
-  [2.6, -4.5],
-  [3.3, -4.5],
-  [3.5, -1.5],
-  [5.2, -1.5],
-  [5.36, -5, IN],
-  [ENTER, 1.2, OUT],
-  [5.62, -2],
-  [WORK, -1.5],
-]);
-const otherHandY = keys([
-  [0, -1],
-  [2.35, -1],
-  [2.7, -3.5],
-  [3.3, -3.5],
-  [3.5, -1],
-  [WORK, -1],
 ]);
 const tap = (s) => {
   const beat = s * TAPS_PER_SECOND;
@@ -648,63 +671,144 @@ const tap = (s) => {
   // Down on each beat, up and across to the next key in between.
   return { x: mix(column(i), column(i + 1), smooth(u)), y: -2.2 * Math.sin(Math.PI * u) };
 };
-const steam = (node, phase) => {
-  const u = (s) => wrap(s / 3 + phase, 1);
-  return [
-    { node, prop: Y, fn: (s) => 4 - 14 * u(s) },
-    { node, prop: X, fn: (s) => 1.8 * Math.sin(u(s) * 8) },
-    { node, prop: OPACITY, fn: (s) => 0.9 * Math.sin(Math.PI * u(s)) },
-  ];
-};
-// Hunched in while typing, sitting back to think, a push into Enter.
+
+const KEYBOARD_F = P(73, 78, -1);
+const KEYBOARD_B = P(74, 78, 13);
+const MUG = [P(82, DESK, -27)[0], P(82, DESK, -27)[1] - 6.5]; // its centre, on the desk
+const GRIP = [MUG[0] + 3, MUG[1] + 1]; // where the hand holds it
+const SIP = [67, 68.5]; // the mug's centre at the mouth
+// The near hand when it is not typing: across to the mug and back, and later
+// over to Enter. The mug's own travel is added on top while it is held.
+const awayX = keys([
+  [0, KEYBOARD_F[0]],
+  [2.3, KEYBOARD_F[0]],
+  [2.72, GRIP[0]],
+  [4.63, GRIP[0]],
+  [5.0, KEYBOARD_F[0]],
+  [6.65, KEYBOARD_F[0]],
+  [6.8, KEYBOARD_F[0] + 6],
+  [7.06, KEYBOARD_F[0] + 6],
+  [WORK, KEYBOARD_F[0]],
+]);
+const awayY = keys([
+  [0, KEYBOARD_F[1] - 1.5],
+  [2.3, KEYBOARD_F[1] - 1.5],
+  [2.5, KEYBOARD_F[1] - 8],
+  [2.72, GRIP[1]],
+  [4.63, GRIP[1]],
+  [4.8, KEYBOARD_F[1] - 7],
+  [5.0, KEYBOARD_F[1] - 1.5],
+  [6.65, KEYBOARD_F[1] - 1.5],
+  [6.8, KEYBOARD_F[1] - 5, IN],
+  [ENTER, KEYBOARD_F[1] + 1.2, OUT],
+  [7.06, KEYBOARD_F[1] - 2],
+  [WORK, KEYBOARD_F[1] - 1.5],
+]);
+// 0 with the mug on the desk, 1 with it at the mouth.
+const lifted = keys([
+  [0, 0],
+  [2.85, 0],
+  [3.4, 1],
+  [4.0, 1],
+  [4.5, 0],
+  [WORK, 0],
+]);
+const mugTilt = keys([
+  [0, 0],
+  [2.95, 0],
+  [3.4, -16],
+  [3.7, -34],
+  [3.95, -16],
+  [4.4, 0],
+  [WORK, 0],
+]);
+const otherHandY = keys([
+  [0, -1],
+  [2.3, -1],
+  [2.6, -2.5],
+  [4.8, -2.5],
+  [5.0, -1],
+  [WORK, -1],
+]);
+// Hunched in while typing, a long lean to reach the mug, upright to drink,
+// and a push into Enter.
 const workLean = keys([
   [0, 7],
-  [2.35, 7.4],
-  [2.9, 2.5],
-  [3.3, 2.5],
-  [3.7, 7.4],
-  [5.3, 7.8],
+  [2.2, 7.4],
+  [2.7, 22],
+  [2.85, 22],
+  [3.4, 3],
+  [4.0, 3],
+  [4.5, 22],
+  [4.65, 22],
+  [5.05, 7.4],
+  [6.75, 7.8],
   [ENTER + 0.04, 9, OUT],
-  [5.8, 6.4],
+  [7.25, 6.4],
   [WORK, 7],
 ]);
-// Looks up at the screen during the pause; nods once Enter lands.
+// Eyes follow the mug, the head tips back to drink, and nods once Enter lands.
 const workHead = keys([
   [0, 8],
-  [2.4, 8],
-  [2.85, 1],
-  [3.25, 1],
-  [3.6, 8],
+  [2.25, 8],
+  [2.7, 0],
+  [2.85, 0],
+  [3.4, -6],
+  [3.7, -13],
+  [3.95, -6],
+  [4.5, 0],
+  [4.65, 0],
+  [5.05, 8],
   [ENTER, 8, OUT],
-  [5.6, 13],
-  [5.85, 6.5],
+  [7.05, 13],
+  [7.3, 6.5],
   [WORK, 8],
 ]);
-const KEYBOARD_F = P(73, 78, -7);
-const KEYBOARD_B = P(74, 78, 8);
 const workPose = (s) => {
   const w = typing(s);
   const near = tap(s);
   const far = tap(s + 2.31); // the other hand, off the beat
+  const up = lifted(s);
   return posed({
     x: SEAT[0],
     y: SEAT[1],
     torso: workLean(s),
     head: workHead(s) + 0.5 * w * Math.sin(s * 12),
     handF: [
-      KEYBOARD_F[0] + mix(handAwayX(s), near.x, w),
-      KEYBOARD_F[1] + mix(handAwayY(s), near.y, w),
+      mix(awayX(s) + up * (SIP[0] - MUG[0]), KEYBOARD_F[0] + near.x, w),
+      mix(awayY(s) + up * (SIP[1] - MUG[1]), KEYBOARD_F[1] + near.y, w),
     ],
     handB: [KEYBOARD_B[0] + mix(0, far.x, w), KEYBOARD_B[1] + mix(otherHandY(s), far.y, w)],
     footF: [86, 183, 0],
     footB: [75, 183, 0],
   });
 };
+const steam = (node, phase) => {
+  const u = (s) => wrap(s / 3 + phase, 1);
+  // No steam trail while the mug is on the move.
+  const still = keys([
+    [0, 1],
+    [2.85, 1],
+    [3.05, 0],
+    [4.5, 0],
+    [4.9, 1],
+    [WORK, 1],
+  ]);
+  return [
+    { node, prop: Y, fn: (s) => 4 - 14 * u(s) },
+    { node, prop: X, fn: (s) => 1.8 * Math.sin(u(s) * 8) },
+    { node, prop: OPACITY, fn: (s) => 0.9 * Math.sin(Math.PI * u(s)) * still(s) },
+  ];
+};
 const workLoop = {
   name: 'work-loop',
   seconds: WORK,
   tracks: [
-    ...rig('work', workPose),
+    ...rig('me', workPose),
+    blink([1.2, 5.6], WORK),
+    { node: 'work-mug', prop: X, absolute: true, fn: (s) => mix(MUG[0], SIP[0], lifted(s)) },
+    { node: 'work-mug', prop: Y, absolute: true, fn: (s) => mix(MUG[1], SIP[1], lifted(s)) },
+    { node: 'work-mug', prop: ROTATION, fn: mugTilt },
     {
       // A line of code that grows with each burst and is cleared by Enter.
       node: 'work-line',
@@ -713,9 +817,9 @@ const workLoop = {
         [
           [0, 0.02],
           [0.25, 0.02],
-          [2.3, 0.55],
-          [3.6, 0.55],
-          [5.15, 1],
+          [2.2, 0.55],
+          [5.05, 0.55],
+          [6.6, 1],
           [ENTER, 1, OUT],
           [ENTER + 0.12, 0.02],
           [WORK, 0.02],
@@ -750,60 +854,82 @@ const workLoop = {
   ],
 };
 
-const workDesk = desk(56, 148);
-const MUG = P(128, DESK, 4);
-const working = [
-  mirror([
+const CHAIR_BASE = [
+  line([40, 150], [40, 177], { sw: 4.5 }),
+  p('M21 185L40 177L59 185', { sw: 3.6 }),
+  ellipse(21, 186.6, 2.6, 2.6, { fill: B, sw: 1 }),
+  ellipse(59, 186.6, 2.6, 2.6, { fill: B, sw: 1 }),
+];
+const workDesk = desk(56, 148, -32, 26);
+const working = {
+  name: 'Working',
+  look: ['awake', 'dark', 'shoes'],
+  back: [
     // Office chair.
-    line([40, 150], [40, 177], { sw: 4.5 }),
-    p('M21 185L40 177L59 185', { sw: 3.6 }),
-    ellipse(21, 186.6, 2.6, 2.6, { fill: B, sw: 1 }),
-    ellipse(59, 186.6, 2.6, 2.6, { fill: B, sw: 1 }),
+    ...CHAIR_BASE,
     p('M26 147Q17 142 18 122', { sw: 3.6 }),
     roundRect(14, 90, 7.5, 34, 3.7, { fill: W }),
     roundRect(21, 143, 40, 7.5, 3.7, { fill: W }),
     ...workDesk.back,
     // Laptop: the deck lies on the desk, the lid stands at its far edge.
-    poly([P(62, 74.5, -24), P(90, 74.5, -24), P(90, 74.5, 24), P(62, 74.5, 24)], {
+    poly([P(62, 74.5, -14), P(90, 74.5, -14), P(90, 74.5, 26), P(62, 74.5, 26)], {
       fill: W,
       sw: 3.4,
     }),
-    panel(90, 75, 110, 24, 8.5, 44, 28, [
+    panel(90, 75, 110, -14, 26, 8.5, 44, 28, [
       p('M4 5h12M8 10h21M8 15h13', { stroke: W, sw: 2 }),
       g({ name: 'work-line', x: 8, y: 20 }, [p('M0 0h25', { stroke: W, sw: 2 })]),
       g({ name: 'work-ok', origin: [36.5, 6], opacity: 0 }, [
         p('M33 6l2.6 2.8 5-5.6', { stroke: W, sw: 2 }),
       ]),
     ]),
-    roundRect(MUG[0] - 5.5, MUG[1] - 13, 11, 13, 2, { fill: W }),
-    p(`M${MUG[0] + 5.5} ${MUG[1] - 10}q6-.5 5 4.5l-5 2`),
-    g({ name: 'work-steam' }, [p(`M${MUG[0] - 2} ${MUG[1] - 18}q-5-6 0-11`, { sw: 2 })]),
-    g({ name: 'work-steam2' }, [p(`M${MUG[0] + 3} ${MUG[1] - 17}q4-5 0-10`, { sw: 2 })]),
-    person('work', workPose(0)),
+  ],
+  front: [
+    // The mug stands at the near edge, in reach of the near hand.
+    g({ name: 'work-mug', x: MUG[0], y: MUG[1] }, [
+      g({ name: 'work-steam' }, [p('M-2-11.5q-5-6 0-11', { sw: 2 })]),
+      g({ name: 'work-steam2' }, [p('M3-10.5q4-5 0-10', { sw: 2 })]),
+      p('M5.5-3.5q6-.5 5 4.5l-5 2'),
+      roundRect(-5.5, -6.5, 11, 13, 2, { fill: W }),
+    ]),
     ...workDesk.front,
-  ]),
-];
+  ],
+  over: [],
+};
 
-/* Football: keepy-uppy. The ball is in free fall between touches, and the
-   leg, body, arms and eyes all key off the moment of contact. */
+/* Football: keepy-uppy off the boot and the knee. The ball is in free fall
+   between touches, and the leg, body, arms and eyes all key off the moment of
+   contact. */
 
 const GRAVITY = 860; // px/s², i.e. 9.8 m/s² at this figure's scale
-const CONTACT = 0.08; // seconds the ball spends on the boot
+const CONTACT = 0.08; // seconds the ball spends on the boot or thigh
+const HIP = [38, 107]; // standing, the supporting knee a little soft
+const PLANT = [35, 183, 0];
+const ON_BOOT = [HIP[0] + 55, 151]; // the ball's centre while it sits there
+const ON_KNEE = [HIP[0] + 29, 85.5];
 const KICKS = [
-  { height: 90, drift: 3, spin: 220, power: 1 },
-  { height: 52, drift: -2, spin: 140, power: 0.6 },
+  { off: 'boot', at: ON_BOOT, rise: 80, spin: 200, power: 1 }, // up and back, on to the knee
+  { off: 'knee', at: ON_KNEE, rise: 24, spin: 70, power: 0.5 }, // popped forward again
+  { off: 'boot', at: ON_BOOT, rise: 50, spin: 150, power: 0.6 }, // a low one, to reset
 ];
 let clock = 0;
-const TOUCHES = KICKS.map((kick) => {
-  const air = 2 * Math.sqrt((2 * kick.height) / GRAVITY);
-  const touch = { ...kick, start: clock, launch: clock + CONTACT, air, at: clock + CONTACT / 2 };
-  clock += CONTACT + air;
+const TOUCHES = KICKS.map((kick, i) => {
+  const to = KICKS[(i + 1) % KICKS.length].at;
+  const up = Math.sqrt((2 * kick.rise) / GRAVITY);
+  const down = Math.sqrt((2 * (to[1] - (kick.at[1] - kick.rise))) / GRAVITY);
+  const touch = {
+    ...kick,
+    to,
+    speed: -GRAVITY * up,
+    air: up + down,
+    start: clock,
+    launch: clock + CONTACT,
+    hit: clock + CONTACT / 2,
+  };
+  clock += CONTACT + touch.air;
   return touch;
 });
 const FOOTBALL = clock;
-const HIP = [38, 107]; // standing, the supporting knee a little soft
-const PLANT = [35, 183, 0];
-const BALL = [HIP[0] + 55, 151]; // where the ball sits on the boot
 
 function ball(time) {
   const s = wrap(time, FOOTBALL);
@@ -812,14 +938,14 @@ function ball(time) {
   const spun = TOUCHES.slice(0, index).reduce((sum, t) => sum + t.spin, 0);
   if (s < touch.launch) {
     const press = Math.sin((Math.PI * (s - touch.start)) / CONTACT);
-    return { x: 0, y: 2.5 * press, squash: press, spin: spun };
+    return { x: touch.at[0], y: touch.at[1] + 2.5 * press, squash: press, spin: spun };
   }
-  const u = (s - touch.launch) / touch.air;
+  const t = s - touch.launch;
   return {
-    x: touch.drift * Math.sin(Math.PI * u),
-    y: -4 * touch.height * u * (1 - u), // a parabola: constant gravity
+    x: mix(touch.at[0], touch.to[0], t / touch.air),
+    y: touch.at[1] + touch.speed * t + (GRAVITY * t * t) / 2, // free fall
     squash: 0,
-    spin: spun + touch.spin * u,
+    spin: spun + (touch.spin * t) / touch.air,
   };
 }
 
@@ -832,41 +958,72 @@ function perTouch(rest, stroke) {
   const lead = 0.27;
   const stops = [[-lead, rest]];
   for (const touch of TOUCHES) {
-    stops.push([touch.at - 0.25, rest]);
-    for (const [offset, value, ease] of stroke(touch)) stops.push([touch.at + offset, value, ease]);
+    stops.push([touch.hit - 0.24, rest]);
+    for (const [offset, value, ease] of stroke(touch))
+      stops.push([touch.hit + offset, value, ease]);
   }
   stops.push([FOOTBALL - lead, rest]);
   const fn = keys(stops);
   return (s) => fn(wrap(s + lead, FOOTBALL) - lead);
 }
 
-// The kicking foot: on the ground, drawn back, whipped up under the ball,
-// held there while the ball is on the boot, a short follow-through, and back
-// down. x is measured from the hip.
+// The playing foot. Off the boot: drawn back, whipped up under the ball, held
+// there while the ball is on it, a short follow-through, and back down. Off
+// the knee: the thigh is lifted level and the shin hangs. x is from the hip.
 const ON = -CONTACT / 2;
 const OFF = CONTACT / 2;
-const kickX = perTouch(14, ({ power }) => [
-  [-0.15, 1, IN],
-  [ON, 44],
-  [OFF, 44, OUT],
-  [0.17, 44 + 5 * power],
-  [0.45, 14],
-]);
-const kickY = perTouch(183, ({ power }) => [
-  [-0.15, 172, IN],
-  [ON, 166.5],
-  [OFF, 165, OUT],
-  [0.17, 165 - 8 * power],
-  [0.45, 183, IN],
-]);
-const kickPitch = perTouch(0, ({ power }) => [
-  [-0.15, -32, IN],
-  [ON, 5],
-  [OFF, 7, OUT],
-  [0.17, 7 + 10 * power],
-  [0.45, 0],
-]);
-// The body sinks onto the standing leg to load the kick and rises through it.
+const footX = perTouch(14, ({ off, power }) =>
+  off === 'boot'
+    ? [
+        [-0.15, 1, IN],
+        [ON, 44],
+        [OFF, 44, OUT],
+        [0.17, 44 + 5 * power],
+        [0.42, 14],
+      ]
+    : [
+        [-0.15, 12, IN],
+        [ON, 35],
+        [OFF, 35, OUT],
+        [0.17, 31],
+        [0.42, 14],
+      ]
+);
+const footY = perTouch(183, ({ off, power }) =>
+  off === 'boot'
+    ? [
+        [-0.15, 172, IN],
+        [ON, 166.5],
+        [OFF, 165, OUT],
+        [0.17, 165 - 8 * power],
+        [0.42, 183, IN],
+      ]
+    : [
+        [-0.15, 170, IN],
+        [ON, 145.5],
+        [OFF, 143, OUT],
+        [0.17, 150],
+        [0.42, 183, IN],
+      ]
+);
+const footPitch = perTouch(0, ({ off, power }) =>
+  off === 'boot'
+    ? [
+        [-0.15, -32, IN],
+        [ON, 5],
+        [OFF, 7, OUT],
+        [0.17, 7 + 10 * power],
+        [0.42, 0],
+      ]
+    : [
+        [-0.15, -30, IN],
+        [ON, -24],
+        [OFF, -24, OUT],
+        [0.17, -16],
+        [0.42, 0],
+      ]
+);
+// The body sinks onto the standing leg to load the touch and rises through it.
 const hipDrop = perTouch(0, ({ power }) => [
   [-0.1, 1.8 * power],
   [0.08, -0.7 * power, OUT],
@@ -880,35 +1037,35 @@ const hipShift = perTouch(0, ({ power }) => [
 const fbLean = perTouch(5, ({ power }) => [
   [-0.12, 7],
   [0.09, 5 - 7 * power, OUT],
-  [0.45, 5],
+  [0.42, 5],
 ]);
 // Arms counter the leg: the near one swings back, the far one forward.
 const nearUpper = perTouch(-8, ({ power }) => [
   [-0.06, -8, OUT],
   [0.11, -8 - 24 * power],
-  [0.45, -8],
+  [0.42, -8],
 ]);
 const nearFore = perTouch(24, ({ power }) => [
   [-0.06, 24, OUT],
   [0.13, 24 + 12 * power],
-  [0.45, 24],
+  [0.42, 24],
 ]);
 const farUpper = perTouch(10, ({ power }) => [
   [-0.04, 10, OUT],
   [0.14, 10 + 15 * power],
-  [0.45, 10],
+  [0.42, 10],
 ]);
 const farFore = perTouch(20, ({ power }) => [
   [-0.04, 20, OUT],
   [0.16, 20 + 9 * power],
-  [0.45, 20],
+  [0.42, 20],
 ]);
 const footballPose = (s) => {
   const x = HIP[0] + hipShift(s);
   const y = HIP[1] + hipDrop(s);
   // Eyes on the ball, slightly late.
   const seen = ball(s - 0.05);
-  const below = Math.atan2(BALL[1] + seen.y - (y - 76), BALL[0] + seen.x - (x + 12)) / DEG;
+  const below = Math.atan2(seen.y - (y - 76), seen.x - (x + 12)) / DEG;
   return posed({
     x,
     y,
@@ -916,47 +1073,59 @@ const footballPose = (s) => {
     head: 0.3 * below - 8,
     armF: [nearUpper(s), nearFore(s)],
     armB: [farUpper(s), farFore(s)],
-    footF: [HIP[0] + kickX(s), kickY(s), kickPitch(s)],
+    footF: [HIP[0] + footX(s), footY(s), footPitch(s)],
     footB: PLANT,
   });
 };
+// How far the ball is off the ground, 0 to 1, for its shadow.
+const aloft = (s) => Math.min(1, (190 - 11 - ball(s).y) / 110);
+// The loop opens a moment before the first touch, so a change of mood has
+// time to settle into the stance before the ball arrives.
+const kickOff = FOOTBALL - 0.45;
 const footballLoop = {
   name: 'football-loop',
   seconds: FOOTBALL,
   tracks: [
-    ...rig('fb', footballPose),
-    { node: 'fb-ball', prop: X, fn: (s) => ball(s).x },
-    { node: 'fb-ball', prop: Y, fn: (s) => ball(s).y },
+    ...rig('me', footballPose),
+    blink([0.3 + 0.45], FOOTBALL),
+    { node: 'fb-ball', prop: X, absolute: true, fn: (s) => ball(s).x },
+    { node: 'fb-ball', prop: Y, absolute: true, fn: (s) => ball(s).y },
     { node: 'fb-ball', prop: ROTATION, fn: (s) => ball(s).spin },
     { node: 'fb-ball', prop: SCALE_X, fn: (s) => 1 + 0.1 * ball(s).squash },
     { node: 'fb-ball', prop: SCALE_Y, fn: (s) => 1 - 0.14 * ball(s).squash },
-    { node: 'fb-shadow', prop: SCALE_X, fn: (s) => 1 + (0.5 * ball(s).y) / 90 },
-    { node: 'fb-shadow', prop: OPACITY, fn: (s) => 0.28 + (0.17 * ball(s).y) / 90 },
-  ],
+    { node: 'fb-shadow', prop: X, absolute: true, fn: (s) => ball(s).x },
+    { node: 'fb-shadow', prop: SCALE_X, fn: (s) => 1 - 0.45 * aloft(s) },
+    { node: 'fb-shadow', prop: OPACITY, fn: (s) => 0.3 - 0.18 * aloft(s) },
+  ].map((track) => ({ ...track, fn: (s) => track.fn(s + kickOff) })),
 };
 
-const football = [
-  mirror([
-    g({ name: 'fb-shadow', origin: [BALL[0], 188.6], opacity: 0.25 }, [
-      ellipse(BALL[0], 188.6, 13, 1.7, { fill: B, stroke: null }),
+const football = {
+  name: 'Football',
+  look: ['awake', 'dark', 'kit', 'shorts', 'socks', 'shoes'],
+  back: [
+    g({ name: 'fb-shadow', x: ON_BOOT[0], y: 188.6, opacity: 0.25 }, [
+      ellipse(0, 0, 13, 1.7, { fill: B, stroke: null }),
     ]),
-    person('fb', footballPose(0), { shorts: true, socks: true, kit: true }),
-    g({ name: 'fb-ball', origin: BALL }, [
-      g({ x: BALL[0], y: BALL[1], sx: 0.74, sy: 0.74 }, [
+  ],
+  front: [
+    g({ name: 'fb-ball', x: ON_BOOT[0], y: ON_BOOT[1] }, [
+      g({ sx: 0.74, sy: 0.74 }, [
         ellipse(0, 0, 15, 15, { fill: W, sw: 3.4 }),
         p('m0-7 7 5-2 8h-9l-3-8Z', { fill: B }),
         p('m0-15 0 8m14 4-7 1m-2 8 5 6m-14-6-5 6m-6-15 8 1', { sw: 3 }),
       ]),
     ]),
-  ]),
-];
+  ],
+  over: [],
+};
 
-/* Gaming: line up the target, fire, hit, and react; twice per loop. */
+/* Gaming: line up the target, fire, hit, and react; twice per loop, with a
+   fist in the air for the second one. */
 
 const GAME = 4;
 const SHOTS = [
   { fire: 1.2, hit: 1.36, respawn: 1.8, reach: 15 },
-  { fire: 3.0, hit: 3.16, respawn: 3.55, reach: 17 },
+  { fire: 2.8, hit: 2.96, respawn: 3.35, reach: 17 },
 ];
 // The ship chases the target's height and is level with it at each shot.
 const shipY = keys([
@@ -965,9 +1134,9 @@ const shipY = keys([
   [0.75, -9],
   [1.15, -6],
   [1.6, -6],
-  [2.2, -7],
-  [2.65, -13],
-  [2.98, 2],
+  [2.1, -7],
+  [2.45, -13],
+  [2.78, 2],
   [GAME, 2],
 ]);
 /** `rest`, with a `stroke` of [offsetSeconds, value, ease] keys at each shot. */
@@ -982,7 +1151,7 @@ function perShot(rest, stroke) {
 // Slouched back in the chair; creeps toward the screen while aiming and
 // rocks back once the shot lands.
 const gameLean = perShot(-11, ({ fire, hit }) => [
-  [-0.9, -11],
+  [-0.7, -11],
   [0, -6.5],
   [hit - fire, -6, OUT],
   [hit - fire + 0.3, -13.5],
@@ -1000,16 +1169,36 @@ const padJab = perShot(0, () => [
   [0.03, 1.6],
   [0.16, 0],
 ]);
+// After the second hit the far hand lets go for a double fist pump.
+const WON = SHOTS[1].hit;
+const pumping = keys([
+  [0, 0],
+  [WON + 0.04, 0],
+  [WON + 0.22, 1],
+  [WON + 0.62, 1],
+  [WON + 0.92, 0],
+  [GAME, 0],
+]);
+const pumpY = keys([
+  [0, 74],
+  [WON + 0.04, 74, OUT],
+  [WON + 0.22, 58],
+  [WON + 0.36, 68],
+  [WON + 0.5, 57, OUT],
+  [WON + 0.62, 62],
+  [GAME, 62],
+]);
 const PAD = [66, 121];
 const gamePose = (s) => {
   const steer = 0.13 * shipY(s); // the pad tips as the ship is steered
+  const pump = pumping(s);
   return posed({
     x: SEAT[0],
     y: SEAT[1],
     torso: gameLean(s),
     head: gameHead(s),
     handF: [PAD[0], PAD[1] + steer + padJab(s)],
-    handB: [PAD[0] - 3.5, PAD[1] - 2 - steer + padJab(s)],
+    handB: [mix(PAD[0] - 3.5, 72, pump), mix(PAD[1] - 2 - steer + padJab(s), pumpY(s), pump)],
     footF: [93, 183, 8],
     footB: [80, 183, 0],
   });
@@ -1018,7 +1207,8 @@ const gameLoop = {
   name: 'game-loop',
   seconds: GAME,
   tracks: [
-    ...rig('game', gamePose),
+    ...rig('me', gamePose),
+    blink([0.6, 2.3], GAME),
     { node: 'game-ship', prop: Y, fn: shipY },
     {
       node: 'game-ship',
@@ -1057,11 +1247,11 @@ const gameLoop = {
         [1.0, -10],
         [1.79, -10, 'hold'],
         [1.8, -4],
-        [2.4, -15],
-        [2.8, 0],
-        [3.0, -2],
-        [3.54, -2, 'hold'],
-        [3.55, 0],
+        [2.25, -15],
+        [2.6, 0],
+        [2.8, -2],
+        [3.34, -2, 'hold'],
+        [3.35, 0],
         [GAME, 0],
       ]),
     },
@@ -1073,9 +1263,9 @@ const gameLoop = {
         [1.2, -4],
         [1.79, -4, 'hold'],
         [1.8, 0],
-        [3.0, -2],
-        [3.54, -2, 'hold'],
-        [3.55, 0],
+        [2.8, -2],
+        [3.34, -2, 'hold'],
+        [3.35, 0],
         [GAME, 0],
       ]),
     },
@@ -1102,22 +1292,21 @@ const gameLoop = {
   ],
 };
 
-const gameDesk = desk(88, 176);
-const gaming = [
-  mirror([
+const gameDesk = desk(88, 176, -22, 22);
+const gaming = {
+  name: 'Gaming',
+  look: ['awake', 'dark', 'headphones', 'pad', 'shoes'],
+  back: [
     // Gaming chair: a tall, raked back with a headrest.
-    line([40, 150], [40, 177], { sw: 4.5 }),
-    p('M21 185L40 177L59 185', { sw: 3.6 }),
-    ellipse(21, 186.6, 2.6, 2.6, { fill: B, sw: 1 }),
-    ellipse(59, 186.6, 2.6, 2.6, { fill: B, sw: 1 }),
+    ...CHAIR_BASE,
     p('M18 150L4 74Q2 64 9 63L12 63Q18 63 20 71L32 146Z', { fill: B }),
-    p('M13 142L5 80', { stroke: W, sw: 1.6 }),
+    p('M13 142L6 80', { stroke: W, sw: 1.6 }),
     roundRect(18, 143, 43, 7.5, 3.7, { fill: W }),
     ...gameDesk.back,
     // Monitor on a stand, turned to the player.
     line(P(140, 86, 0), P(140, DESK, 0), { sw: 5 }),
     ellipse(P(140, DESK)[0], P(140, DESK)[1], 12, 2.4, { fill: W }),
-    panel(138, 84, 124, 34, 0, 64, 40, [
+    panel(138, 84, 124, -34, 34, 0, 64, 40, [
       p('M5 34h54', { stroke: W, sw: 2 }),
       g({ name: 'game-target', origin: [52, 25] }, [
         p('m52 19 5 6-5 6-5-6Z', { stroke: W, sw: 2 }),
@@ -1125,27 +1314,42 @@ const gaming = [
       g({ name: 'game-bullet', opacity: 0 }, [p('M23 21h5', { stroke: W, sw: 2 })]),
       g({ name: 'game-ship' }, [p('M22 21l-9-5v10Z', { fill: W, stroke: W, sw: 2 })]),
     ]),
-    person('game', gamePose(0), {
-      headphones: true,
-      hold: {
-        armF: [
-          roundRect(-4, 17, 14, 22, 5, { fill: B, sw: 1.4 }),
-          p('M6.5 22v.1M6.5 34v.1', { stroke: W, sw: 2.4 }),
-        ],
-      },
-    }),
-    ...gameDesk.front,
-  ]),
+  ],
+  front: gameDesk.front,
+  over: [],
+};
+
+/* ───────────────────────────── putting it together ─────────────────────── */
+
+// One character for every mood. Each scene contributes props behind and in
+// front of it, hidden until that mood is on; the loops below all drive the
+// same joints, so the state machine can blend one mood's pose into the next.
+const SCENES = [sleeping, working, football, gaming];
+const props = (pick) =>
+  SCENES.map((scene, index) =>
+    g({ name: `props-${scene.name}`, opacity: index === 0 ? 1 : 0 }, scene[pick])
+  );
+const ART = [
+  mirror([...props('back'), person('me', sleepPose(0)), ...props('front')]),
+  ...props('over'),
 ];
 
-const SCENES = [
-  { name: 'Sleeping', art: sleeping },
-  { name: 'Working', art: working },
-  { name: 'Football', art: football },
-  { name: 'Gaming', art: gaming },
-];
-
-const LOOPS = [sleepLoop, workLoop, footballLoop, gameLoop];
+const LOOPS = [sleepLoop, workLoop, footballLoop, gameLoop].map((loop, index) => ({
+  ...loop,
+  tracks: [
+    ...loop.tracks,
+    ...SCENES.map((scene, i) => ({
+      node: `props-${scene.name}`,
+      prop: OPACITY,
+      fn: () => (i === index ? 1 : 0),
+    })),
+    ...LOOKS.map((name) => ({
+      node: `look-${name}`,
+      prop: OPACITY,
+      fn: () => (SCENES[index].look.includes(name) ? 1 : 0),
+    })),
+  ],
+}));
 
 /** Rest position of every animated node: x/y tracks are offsets from it. */
 const REST = new Map();
@@ -1155,7 +1359,7 @@ const REST = new Map();
     if (node.name) REST.set(node.name, node.origin ?? [node.x ?? 0, node.y ?? 0]);
     collect(node.children);
   }
-})(SCENES.flatMap((scene) => scene.art));
+})(ART);
 
 /** A track's value in the units the file stores: absolute position, radians. */
 function stored({ node, prop, fn, absolute = false }) {
@@ -1188,11 +1392,30 @@ function pathData(subpaths) {
     .join('');
 }
 
-function frameSvg(scene, loop, seconds) {
+/** Every animated value at `seconds` into `loop`, keyed by node name. */
+function poseOf(loop, seconds) {
   const pose = new Map();
   for (const track of loop.tracks) {
     pose.set(track.node, { ...pose.get(track.node), [track.prop]: stored(track)(seconds) });
   }
+  return pose;
+}
+
+/** Halfway (or `amount` of the way) between two poses, as a mood change is. */
+function between(from, to, amount) {
+  const pose = new Map();
+  for (const [node, values] of to) {
+    const blended = {};
+    for (const prop of Object.keys(values)) {
+      const start = from.get(node)?.[prop] ?? values[prop];
+      blended[prop] = start + (values[prop] - start) * amount;
+    }
+    pose.set(node, blended);
+  }
+  return pose;
+}
+
+function frameSvg(pose) {
   const css = (color) => (color === null ? 'none' : color === W ? '#fff' : '#000');
   const draw = (node) => {
     if (node.kind === 'shape') {
@@ -1211,28 +1434,44 @@ function frameSvg(scene, loop, seconds) {
     const opacity = now[OPACITY] ?? node.opacity ?? 1;
     return `<g transform="${transform}" opacity="${opacity}">${node.children.map(draw).join('')}</g>`;
   };
-  return `<g transform="translate(0 0)" stroke-linecap="round" stroke-linejoin="round">${scene.art.map(draw).join('')}</g>`;
+  return `<g stroke-linecap="round" stroke-linejoin="round">${ART.map(draw).join('')}</g>`;
 }
 
 function writePreviews(dir) {
   const columns = 4;
-  const rows = 5;
-  mkdirSync(dir, { recursive: true });
-  SCENES.forEach((scene, index) => {
-    const loop = LOOPS[index];
-    const cells = Array.from({ length: columns * rows }, (_, n) => {
-      const seconds = (n / (columns * rows)) * loop.seconds;
+  const strip = (name, frames) => {
+    const cells = frames.map(([label, pose], n) => {
       const x = (n % columns) * STAGE.w;
       const y = Math.floor(n / columns) * STAGE.h;
-      return `<g transform="translate(${x} ${y})"><rect width="${STAGE.w}" height="${STAGE.h}" fill="#a6c95a" stroke="#00000022"/>${frameSvg(scene, loop, seconds)}<text x="6" y="14" font-family="monospace" font-size="10">${seconds.toFixed(2)}s</text></g>`;
+      return `<g transform="translate(${x} ${y})"><rect width="${STAGE.w}" height="${STAGE.h}" fill="#a6c95a" stroke="#00000022"/>${frameSvg(pose)}<text x="6" y="14" font-family="monospace" font-size="10">${label}</text></g>`;
     });
     const width = columns * STAGE.w;
-    const height = rows * STAGE.h;
+    const height = Math.ceil(frames.length / columns) * STAGE.h;
     writeFileSync(
-      resolve(dir, `${scene.name.toLowerCase()}.svg`),
+      resolve(dir, `${name}.svg`),
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width * 2}" height="${height * 2}">${cells.join('')}</svg>`
     );
+  };
+  mkdirSync(dir, { recursive: true });
+  LOOPS.forEach((loop, index) => {
+    const frames = Array.from({ length: 20 }, (_, n) => {
+      const seconds = (n / 20) * loop.seconds;
+      return [`${seconds.toFixed(2)}s`, poseOf(loop, seconds)];
+    });
+    strip(SCENES[index].name.toLowerCase(), frames);
   });
+  // One mood changing into the next: the old loop keeps playing as it leaves.
+  strip(
+    'changes',
+    LOOPS.flatMap((loop, index) => {
+      const next = LOOPS[(index + 1) % LOOPS.length];
+      return [0.2, 0.4, 0.6, 0.8].map((amount) => {
+        const seconds = (amount * BLEND_MS) / 1000;
+        const pose = between(poseOf(loop, 1 + seconds), poseOf(next, seconds), amount);
+        return [`${SCENES[index].name} > ${Math.round(amount * 100)}%`, pose];
+      });
+    })
+  );
 }
 const previewFlag = process.argv.indexOf('--preview');
 if (previewFlag !== -1) writePreviews(process.argv[previewFlag + 1]);
@@ -1408,13 +1647,7 @@ function emitChildren(parent, children) {
   }
 }
 
-SCENES.forEach((scene, index) => {
-  const root = emitNode(0, {
-    name: `scene-${scene.name}`,
-    opacity: index === 0 ? 1 : 0,
-  });
-  emitChildren(root, scene.art);
-});
+emitChildren(0, ART);
 
 /* ─────────────────────────────── animations ───────────────────────────── */
 
@@ -1447,41 +1680,60 @@ function emitAnimation(name, frames, loop, tracks) {
   }
 }
 
-/** One linear key per frame, minus keys that sit on a straight line. */
-function bake(fn, frames, seconds) {
-  const samples = [];
+// How far a baked track may stray from the motion it was sampled from. Small
+// enough not to show, and it is what keeps the file small.
+const TOLERANCE = {
+  [X]: 0.12,
+  [Y]: 0.12,
+  [ROTATION]: 0.004,
+  [SCALE_X]: 0.004,
+  [SCALE_Y]: 0.004,
+  [OPACITY]: 0.01,
+};
+
+/**
+ * Samples `fn` once per frame, then keeps only the keys a straight line
+ * between its neighbours cannot stand in for.
+ */
+function bake(fn, frames, seconds, tolerance) {
   // The closing key samples just short of the end so stepped tracks do not wrap.
-  for (let f = 0; f <= frames; f++) {
-    samples.push([f, fn(f === frames ? seconds - 1e-9 : (f / frames) * seconds)]);
+  const samples = Array.from({ length: frames + 1 }, (_, f) =>
+    fn(f === frames ? seconds - 1e-9 : (f / frames) * seconds)
+  );
+  const keep = new Set([0, frames]);
+  const spans = [[0, frames]];
+  while (spans.length) {
+    const [a, b] = spans.pop();
+    let worst = 0;
+    let at = -1;
+    for (let f = a + 1; f < b; f++) {
+      const onLine = samples[a] + ((samples[b] - samples[a]) * (f - a)) / (b - a);
+      const off = Math.abs(samples[f] - onLine);
+      if (off > worst) {
+        worst = off;
+        at = f;
+      }
+    }
+    if (worst > tolerance) {
+      keep.add(at);
+      spans.push([a, at], [at, b]);
+    }
   }
-  return samples.filter(([, v], i) => {
-    if (i === 0 || i === samples.length - 1) return true;
-    const mid = (samples[i - 1][1] + samples[i + 1][1]) / 2;
-    return Math.abs(v - mid) > 1e-4;
-  });
+  return [...keep].sort((a, b) => a - b).map((f) => [f, samples[f]]);
 }
 
-// Animations 0-3: which scene is visible. The state machine blends between
-// them, which is what crossfades one mood into the next.
-SCENES.forEach((scene, index) => {
-  emitAnimation(
-    scene.name,
-    FPS,
-    false,
-    SCENES.map((other, i) => ({
-      node: `scene-${other.name}`,
-      prop: OPACITY,
-      keys: [[0, i === index ? 1 : 0]],
-    }))
-  );
-});
+// Animations 0-3, one loop per mood. Each also says which props and clothes
+// are showing, so blending two loops fades those along with the pose.
 for (const loop of LOOPS) {
   const frames = Math.round(loop.seconds * FPS);
   emitAnimation(
     loop.name,
     frames,
     true,
-    loop.tracks.map((t) => ({ ...t, keys: bake(stored(t), frames, loop.seconds) }))
+    loop.tracks.map((t) => ({
+      ...t,
+      keys: bake(stored(t), frames, loop.seconds, TOLERANCE[t.prop]),
+    }))
   );
 }
 
@@ -1493,16 +1745,17 @@ object(T.smNumber, [
   [140, 'float', 0],
 ]);
 
-// Layer 0: Any -> scene whose index equals the `mood` input.
+// One layer: Any -> the loop whose index equals the `mood` input. The change
+// takes BLEND_MS, during which the runtime mixes the two loops joint by joint.
 object(T.smLayer, [[138, 'string', 'mood']]);
-SCENES.forEach((_, index) => object(T.animationState, [[149, 'id', index]])); // states 0-3
+LOOPS.forEach((_, index) => object(T.animationState, [[149, 'id', index]])); // states 0-3
 object(T.entryState); // state 4
 object(T.transition, [[151, 'id', 0]]);
 object(T.anyState); // state 5
-SCENES.forEach((_, index) => {
+LOOPS.forEach((_, index) => {
   object(T.transition, [
     [151, 'id', index],
-    [158, 'uint', CROSSFADE_MS],
+    [158, 'uint', BLEND_MS],
   ]);
   object(T.numberCondition, [
     [155, 'id', 0],
@@ -1512,18 +1765,6 @@ SCENES.forEach((_, index) => {
 });
 object(T.exitState);
 
-// One always-running layer per scene loop, since their lengths differ.
-LOOPS.forEach((loop, index) => {
-  object(T.smLayer, [[138, 'string', loop.name]]);
-  object(T.animationState, [[149, 'id', SCENES.length + index]]);
-  object(T.entryState);
-  object(T.transition, [[151, 'id', 0]]);
-  object(T.anyState);
-  object(T.exitState);
-});
-
 mkdirSync(dirname(OUT_FILE), { recursive: true });
 writeFileSync(OUT_FILE, Uint8Array.from(bytes));
-console.log(
-  `${OUT_FILE}: ${bytes.length} bytes, ${nextId} objects, ${4 + LOOPS.length} animations`
-);
+console.log(`${OUT_FILE}: ${bytes.length} bytes, ${nextId} objects, ${LOOPS.length} animations`);

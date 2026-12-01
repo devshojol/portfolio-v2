@@ -1,0 +1,174 @@
+/* Homepage loading curtain. The intro runs on CSS alone, so it is already
+   moving in the server-rendered page before any script has loaded; the script
+   only decides when to leave (`data-state='done'`). */
+.v2-preloader {
+  --curtain: #111111;
+  --ease: cubic-bezier(0.76, 0, 0.24, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --bar: min(15rem, 60vw);
+
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: progress;
+}
+/* Nothing scrolls underneath while it is up. */
+html:has(.v2-preloader) {
+  overflow: hidden;
+}
+
+/* Two layers a side: a solid panel, and a see-through one that leaves a beat
+   later, so the page first shows through a tint. */
+.v2-preloader-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* A hair over half, so no seam shows down the middle. */
+  width: 50.5%;
+  background: var(--curtain);
+}
+.v2-preloader-curtain[data-side='left'] {
+  left: 0;
+  --away: -101%;
+}
+.v2-preloader-curtain[data-side='right'] {
+  right: 0;
+  --away: 101%;
+}
+.v2-preloader-curtain[data-layer='veil'] {
+  opacity: 0.5;
+}
+
+.v2-preloader-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+/* The word rises into this window and sinks back out of it. */
+.v2-preloader-title {
+  overflow: hidden;
+  padding-block: 0.15em;
+}
+.v2-preloader-text {
+  display: block;
+  /* The trailing gap would push the word off-centre. */
+  margin-right: -0.5em;
+  font-family: var(--font-inter), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: #fff;
+  animation: v2-preloader-rise 0.7s var(--out) 0.15s both;
+}
+
+/* A track that opens from the middle, then two fills that do the same. */
+.v2-preloader-track {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.14);
+  animation: v2-preloader-open 0.7s var(--out) 0.5s both;
+}
+.v2-preloader-fill {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+}
+.v2-preloader-fill[data-fill='first'] {
+  background: #fff;
+  animation: v2-preloader-fill 0.75s var(--ease) 0.95s both;
+}
+/* Creeps most of the way and waits there for the page to be ready. */
+.v2-preloader-fill[data-fill='wait'] {
+  --to: 0.72;
+  background: var(--v2-accent, #a7c957);
+  animation: v2-preloader-fill 1.3s var(--out) 1.55s both;
+}
+.v2-preloader-fill[data-fill='last'] {
+  background: var(--v2-accent, #a7c957);
+}
+
+/* Leaving: finish the bar, fold it away with the word, part the curtains. */
+.v2-preloader[data-state='done'] {
+  pointer-events: none;
+}
+.v2-preloader[data-state='done'] .v2-preloader-fill[data-fill='last'] {
+  animation: v2-preloader-fill 0.3s var(--ease) both;
+}
+.v2-preloader[data-state='done'] .v2-preloader-track {
+  animation: v2-preloader-close 0.4s var(--ease) 0.3s both;
+}
+.v2-preloader[data-state='done'] .v2-preloader-text {
+  animation: v2-preloader-sink 0.4s var(--ease) 0.35s both;
+}
+.v2-preloader[data-state='done'] .v2-preloader-curtain {
+  animation: v2-preloader-part 0.95s var(--ease) 0.75s both;
+}
+.v2-preloader[data-state='done'] .v2-preloader-curtain[data-layer='veil'] {
+  animation-delay: 0.9s;
+}
+
+@keyframes v2-preloader-rise {
+  from {
+    transform: translateY(120%);
+  }
+}
+@keyframes v2-preloader-sink {
+  to {
+    transform: translateY(120%);
+  }
+}
+@keyframes v2-preloader-open {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--bar);
+  }
+}
+@keyframes v2-preloader-close {
+  from {
+    width: var(--bar);
+  }
+  to {
+    width: 0;
+  }
+}
+@keyframes v2-preloader-fill {
+  to {
+    transform: scaleX(var(--to, 1));
+  }
+}
+@keyframes v2-preloader-part {
+  to {
+    transform: translateX(var(--away));
+  }
+}
+
+/* Reduced motion: no sliding. The word and a full bar sit still, then the
+   whole thing fades. */
+@media (prefers-reduced-motion: reduce) {
+  .v2-preloader,
+  .v2-preloader * {
+    animation: none !important;
+  }
+  .v2-preloader {
+    transition: opacity 0.3s linear;
+  }
+  .v2-preloader-track {
+    width: var(--bar);
+  }
+  .v2-preloader-fill[data-fill='first'] {
+    transform: none;
+  }
+  .v2-preloader[data-state='done'] {
+    opacity: 0;
+  }
+}

@@ -7,6 +7,7 @@ import Skills from '@/components/v2/Skills';
 import Contact from '@/components/v2/Contact';
 import SlantFloor from '@/components/v2/SlantFloor';
 import ThemeFab from '@/components/v2/ThemeFab';
+import Preloader from '@/components/v2/Preloader';
 import { profile, projects, siteUrl, skillGroups, socials } from '@/lib/data';
 
 const PERSON_ID = `${siteUrl}/#person`;
@@ -103,6 +104,8 @@ export default function V2Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <main className="v2 relative w-full">
+        {/* First in the markup so it covers the page from the first paint. */}
+        <Preloader />
         {/* Everything above the footer travels as one z-10 layer, so it covers
           the pinned contact panel until it slides up off it. Grouping the hero
           in here also bounds the hero's own sticky range to this block. */}
