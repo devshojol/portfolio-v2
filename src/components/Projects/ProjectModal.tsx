@@ -64,7 +64,7 @@ const ProjectModal = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-60 overflow-y-auto overscroll-contain bg-black/55 p-6 backdrop-blur-xl xl:p-10">
+          className="v2-detail-scroll fixed inset-0 z-60 overflow-y-auto overscroll-contain bg-black/55 p-6 backdrop-blur-xl xl:p-10">
           <motion.div
             initial={isReduced ? false : { y: 56, scale: 0.985 }}
             animate={{ y: 0, scale: 1 }}

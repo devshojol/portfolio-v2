@@ -41,7 +41,7 @@ const ProjectPage = async ({ params }: Props) => {
   if (!project) notFound();
 
   return (
-    <main className="v2 min-h-screen pb-16">
+    <main className="v2 v2-detail-page min-h-screen pb-16">
       <ProjectPageChrome />
       <div className="v2-container mt-12 md:mt-20">
         <div className="mx-auto max-w-[78rem]">

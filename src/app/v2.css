@@ -56,6 +56,36 @@ html:has(.v2) body::-webkit-scrollbar {
   height: 0;
 }
 
+/* Case studies bring the scrollbar back — they are long reads, and the modal
+   scrolls inside its own overlay where the page's progress bar says nothing.
+   A thin rail in the picked accent replaces the site-wide blue gradient.
+   `.v2-detail-scroll` is the modal's scroller; `.v2-detail-page` marks the
+   `/projects/[slug]` page, whose scroller is the root element. */
+html:has(.v2-detail-page),
+.v2-detail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--v2-accent) 70%, transparent) transparent;
+}
+html:has(.v2-detail-page)::-webkit-scrollbar,
+.v2-detail-scroll::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+html:has(.v2-detail-page)::-webkit-scrollbar-track,
+.v2-detail-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+html:has(.v2-detail-page)::-webkit-scrollbar-thumb,
+.v2-detail-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--v2-accent) 70%, transparent) content-box;
+}
+html:has(.v2-detail-page)::-webkit-scrollbar-thumb:hover,
+.v2-detail-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--v2-accent) content-box;
+}
+
 /* Heavy grotesk for every display line. Inter carries no width axis, so the
    condensed feel comes from negative tracking rather than font-stretch — the
    native condensed faces are tried first for anyone who has them. */
