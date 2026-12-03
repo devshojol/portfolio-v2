@@ -42,7 +42,7 @@ export default function Hero() {
       ref={hero}
       data-moods-visible={visible}
       onClick={shift}
-      className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden bg-(--v2-accent) text-black select-none"
+      className="sticky top-0 flex h-dvh w-full flex-col justify-between overflow-hidden bg-(--v2-accent) text-black select-none"
     >
       {/* Darkens everything in the hero, nav included, as the panel covers it. */}
       <HeroDim />
