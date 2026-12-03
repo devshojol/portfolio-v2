@@ -30,7 +30,7 @@ export { ACCENTS } from "@/constants/theme";
 /** Draggable floating button that fans out the accent swatches and applies the pick; see the note atop this file. */
 const ThemeFab = () => {
   const [open, setOpen] = useState(false);
-  const { root, bounds, x, y, controls, grabbing, handlePointerDown, handleDragStart, handleDragEnd, wasDragged } =
+  const { root, x, y, controls, grabbing, handlePointerDown, handleDragStart, handleDragEnd, wasDragged } =
     useThemeFabDrag(() => setOpen(false));
   const { accent, apply } = useThemeAccent();
   const reduced = usePrefersReducedMotion();
@@ -63,35 +63,31 @@ const ThemeFab = () => {
   }, [open, root]);
 
   return (
-    <>
-      <div ref={bounds} aria-hidden="true" className="pointer-events-none fixed inset-2 z-50" />
-      <motion.div
-        ref={root}
-        drag
-        dragListener={false}
-        dragControls={controls}
-        dragConstraints={bounds}
-        dragElastic={0}
-        dragMomentum={false}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        style={{ x, y }}
-        className="v2-theme-picker fixed right-5 bottom-16 z-50 md:right-8">
-        <ThemeFabSwatches open={open} fan={fan} accent={accent} reduced={reduced} onPick={apply} />
+    <motion.div
+      ref={root}
+      drag
+      dragListener={false}
+      dragControls={controls}
+      dragElastic={0}
+      dragMomentum={false}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      style={{ x, y }}
+      className="v2-theme-picker fixed right-5 bottom-16 z-50 md:right-8">
+      <ThemeFabSwatches open={open} fan={fan} accent={accent} reduced={reduced} onPick={apply} />
 
-        <ThemeFabButton
-          open={open}
-          grabbing={grabbing}
-          reduced={reduced}
-          onPointerDown={handlePointerDown}
-          onClick={() => {
-            if (wasDragged()) return;
-            if (!open) aim();
-            setOpen((v) => !v);
-          }}
-        />
-      </motion.div>
-    </>
+      <ThemeFabButton
+        open={open}
+        grabbing={grabbing}
+        reduced={reduced}
+        onPointerDown={handlePointerDown}
+        onClick={() => {
+          if (wasDragged()) return;
+          if (!open) aim();
+          setOpen((v) => !v);
+        }}
+      />
+    </motion.div>
   );
 };
 
