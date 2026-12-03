@@ -1,26 +1,14 @@
 "use client";
 
-import { motion, type MotionValue, useMotionValue, useTransform } from "framer-motion";
-import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { type Work, works } from "@/data/v2";
+import { useMotionValue } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import ProjectModal from "@/components/Projects/ProjectModal";
+import { works } from "@/data/v2";
 import { onJump } from "@/utils/jump";
 import { onFrame } from "@/utils/scrollDriver";
-import Reveal from "./Reveal";
 import SectionRail from "./SectionRail";
 import SwapButton from "./SwapButton";
-
-/* ── Deck geometry ─────────────────────────────────────── */
-
-/** Where the front card pins, as a share of viewport height. */
-const PIN = 0.2;
-/** Each card behind the front shrinks by this much… */
-const SHRINK = 0.06;
-/** …and rises by this much, so its top edge peeks above the one in front. */
-const LIFT = 28;
-/** Cards further back than this stop receding, or they'd vanish. */
-const MAX_DEPTH = 3;
+import WorksCard, { PIN } from "./WorksCard";
 
 /**
  * Works as a deck.
@@ -35,6 +23,8 @@ const Works = ({ year }: { year: number }) => {
   const column = useRef<HTMLDivElement>(null);
   /** How many cards have been dealt, as a continuous value. */
   const dealt = useMotionValue(0);
+  /** Slug of the case study open in the desktop modal, if any. */
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
 
   useEffect(() => {
     return onFrame(() => {
@@ -69,7 +59,7 @@ const Works = ({ year }: { year: number }) => {
 
           <div ref={column} className="mx-auto flex w-full flex-col">
             {works.map((work, i) => (
-              <WorkCard key={work.id} work={work} index={i} dealt={dealt} />
+              <WorksCard key={work.id} work={work} index={i} dealt={dealt} onOpen={setOpenSlug} />
             ))}
           </div>
 
@@ -80,70 +70,10 @@ const Works = ({ year }: { year: number }) => {
           </div>
         </div>
       </div>
+
+      <ProjectModal slug={openSlug} onClose={() => setOpenSlug(null)} onSelect={setOpenSlug} />
     </section>
   );
 };
 
 export default Works;
-
-/** One project card in the sticky stack; it shrinks and lifts slightly as later cards land on top of it. */
-const WorkCard = ({ work, index, dealt }: { work: Work; index: number; dealt: MotionValue<number> }) => {
-  const external = work.href.startsWith("http");
-
-  // 0 while this card is the front one, then 1, 2, 3 as later cards land on it.
-  const depth = useTransform(dealt, (d) => Math.min(MAX_DEPTH, Math.max(0, d - index)));
-  const scale = useTransform(depth, (d) => 1 - d * SHRINK);
-  const y = useTransform(depth, (d) => -d * LIFT);
-
-  return (
-    <Reveal y={40} style={{ top: `${PIN * 100}vh` }} className="sticky">
-      <motion.div style={{ scale, y, transformOrigin: "top center" }}>
-        <Link
-          href={work.href}
-          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          className="group block bg-(--v2-paper) pb-6">
-          <div className="relative h-64 w-full overflow-hidden rounded-2xl border border-white/10 sm:h-80 md:h-110">
-            {/* Backdrop: the same shot, blurred, so the card fills its frame
-                whatever the artwork's own aspect is. Overscaled because a blur
-                samples past its edges and would otherwise leave a halo. */}
-            <Image
-              src={work.image}
-              alt=""
-              aria-hidden="true"
-              fill
-              sizes="(max-width: 768px) 100vw, 720px"
-              className="scale-100 object-cover blur-md"
-            />
-            <span className="absolute inset-0 bg-black/25" />
-
-            {/* The real image, sharp and inset — and the only layer that moves
-                on hover. */}
-            <div className="absolute inset-0 flex items-center justify-center p-[7%]">
-              <div className="relative h-full w-full overflow-hidden rounded-xl">
-                <Image
-                  src={work.image}
-                  alt={`${work.name} — ${work.category}`}
-                  fill
-                  sizes="(max-width: 768px) 86vw, 620px"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-start justify-between">
-            <div>
-              <p className="text-sm text-white">
-                <span className="v2-label mr-2 text-white/35">({String(index + 1).padStart(2, "0")})</span>
-                {work.name}
-                <span className="align-super text-[0.6em] text-(--v2-accent)">&reg;</span>
-              </p>
-              <p className="mt-1 text-xs text-white/45">{work.category}</p>
-            </div>
-            <p className="v2-label text-white/45">&copy; {work.year}</p>
-          </div>
-        </Link>
-      </motion.div>
-    </Reveal>
-  );
-};

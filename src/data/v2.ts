@@ -43,6 +43,8 @@ export type Work = {
   year: string;
   image: string;
   href: string;
+  /** Slug of this project's case study in `projectDetails`, when it has one. */
+  detail?: string;
 };
 
 /**
@@ -60,6 +62,7 @@ export const works: Work[] = [
     year: projects[0].year,
     image: "/v2/work/gonit.png",
     href: projects[0].links[1].href,
+    detail: "gonit",
   },
   {
     id: projects[1].id,
@@ -68,6 +71,7 @@ export const works: Work[] = [
     year: projects[1].year,
     image: "/v2/work/chintu.png",
     href: projects[1].links[1].href,
+    detail: "chintu",
   },
   {
     id: "ctx-feed",
@@ -76,6 +80,7 @@ export const works: Work[] = [
     year: "2025",
     image: "/v2/work/ctx.png",
     href: "https://webappick.com/plugin/woocommerce-product-feed-pro/",
+    detail: "ctx-feed",
   },
   {
     id: "designlab",

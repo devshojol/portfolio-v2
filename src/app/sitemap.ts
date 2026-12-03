@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/data/portfolio";
+import { projectDetails } from "@/data/projectDetails";
 
 /**
  * Only the routes that are actually indexable.
@@ -23,6 +24,12 @@ const sitemap = (): MetadataRoute.Sitemap => {
       changeFrequency: "yearly",
       priority: 0.5,
     },
+    ...projectDetails.map((project) => ({
+      url: `${siteUrl}/projects/${project.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "yearly" as const,
+      priority: 0.7,
+    })),
   ];
 };
 
