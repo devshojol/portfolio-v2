@@ -42,3 +42,77 @@
 html:has(#v2-home[data-moods-visible="true"]) .v2-theme-picker:not([data-moved]) {
   bottom: 1rem;
 }
+/* What the figure is saying. Sized in rem: on the wordmark the figure inherits
+   a font size the height of the letters. The bubble's right edge sits a tail's
+   width past the head, so the tail points at it and the text grows leftwards,
+   away from the viewport edge the figure stands against. */
+.hero-mood-bubble {
+  --tail: 1.1rem;
+  position: absolute;
+  z-index: 1;
+  right: max(-0.5rem, calc((100 - var(--at-x)) * 1% - var(--tail) - 0.3rem));
+  bottom: calc((100 - var(--at-y)) * 1% + 0.7rem);
+  width: max-content;
+  max-width: 11.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 1.5px solid #000;
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #000;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  transform-origin: calc(100% - var(--tail)) calc(100% + 0.5rem);
+}
+/* Tail: a square turned on its corner, showing only its two lower edges. */
+.hero-mood-bubble::after {
+  content: "";
+  position: absolute;
+  right: var(--tail);
+  bottom: -0.36rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: solid #000;
+  border-width: 0 1.5px 1.5px 0;
+  background: #fff;
+  transform: rotate(45deg);
+}
+/* Dreams get a trail of dots instead of a tail. */
+.hero-mood-bubble--thought::after {
+  right: calc(var(--tail) - 0.1rem);
+  bottom: -0.6rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-width: 1.5px;
+  border-radius: 50%;
+  transform: none;
+}
+.hero-mood-bubble--thought::before {
+  content: "";
+  position: absolute;
+  right: calc(var(--tail) - 0.45rem);
+  bottom: -1.05rem;
+  width: 0.28rem;
+  height: 0.28rem;
+  border: 1.5px solid #000;
+  border-radius: 50%;
+  background: #fff;
+}
+/* On a phone the figure is no taller than the caption next to it, so there the
+   bubble always clears the top of the figure and can't land on the text. */
+@media (max-width: 767px) {
+  .hero-mood--beside .hero-mood-bubble {
+    bottom: calc(max(100%, (100 - var(--at-y)) * 1%) - 0.2rem);
+  }
+}
+@media (min-width: 768px) {
+  .hero-mood-bubble {
+    max-width: 13rem;
+    font-size: 0.8125rem;
+  }
+}

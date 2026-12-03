@@ -10,6 +10,7 @@ import {
   useRive,
 } from "@rive-app/react-canvas-lite";
 import { type CSSProperties, useEffect } from "react";
+import HeroMoodBubble from "./HeroMoodBubble";
 
 /**
  * One line-art character with a loop per mood, played from a Rive file; a
@@ -79,6 +80,7 @@ export const HeroMood = ({
       aria-hidden="true"
       data-mood={HERO_MOODS[mood]}>
       <canvas ref={setCanvasRef} className="hero-mood-scene" />
+      <HeroMoodBubble key={mood} mood={HERO_MOODS[mood]} playing={playing} />
     </span>
   );
 };
