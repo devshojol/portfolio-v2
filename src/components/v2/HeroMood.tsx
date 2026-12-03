@@ -36,7 +36,16 @@ RiveRuntime.suppressDeprecationWarnings = [DeprecationKeys.stateMachineInputs];
 
 const layout = new Layout({ fit: Fit.Contain, alignment: Alignment.BottomRight });
 
-export function HeroMood({ mood, playing }: { mood: number; playing: boolean }) {
+export function HeroMood({
+  mood,
+  playing,
+  beside = false,
+}: {
+  mood: number;
+  playing: boolean;
+  /** Sit in the flow next to the caption instead of on the wordmark's last letter. */
+  beside?: boolean;
+}) {
   const { rive, setCanvasRef, setContainerRef } = useRive({
     src: HERO_MOODS_SRC,
     stateMachine: STATE_MACHINE,
@@ -64,7 +73,7 @@ export function HeroMood({ mood, playing }: { mood: number; playing: boolean }) 
     <span
       ref={setContainerRef}
       // Shows up last, once the wordmark has landed (preloader.css).
-      className="hero-mood v2-enter"
+      className={`hero-mood v2-enter ${beside ? 'hero-mood--beside' : ''}`}
       style={{ '--enter-from': '0px', '--enter-delay': '0.35s' } as CSSProperties}
       aria-hidden="true"
       data-mood={HERO_MOODS[mood]}

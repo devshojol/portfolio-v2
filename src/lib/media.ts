@@ -19,6 +19,10 @@ const FINE_POINTER = "(pointer: fine)";
  */
 const CAN_RENDER_SCENE = "(min-width: 1024px) and (pointer: fine)";
 
+/** Tailwind's `lg`: below it the layout is the phone / tablet one. */
+const WIDE = "(min-width: 1024px)";
+
+const subWide = subscribeTo(WIDE);
 const subReduced = subscribeTo(REDUCED);
 const subPointer = subscribeTo(FINE_POINTER);
 const subScene = subscribeTo(CAN_RENDER_SCENE);
@@ -37,6 +41,18 @@ export function useHasFinePointer() {
   return useSyncExternalStore(
     subPointer,
     () => window.matchMedia(FINE_POINTER).matches,
+    () => false,
+  );
+}
+
+/**
+ * True from the `lg` breakpoint up. Returns false during SSR and on the first
+ * client render, so phones and tablets never mount the wide layout first.
+ */
+export function useIsWideScreen() {
+  return useSyncExternalStore(
+    subWide,
+    () => window.matchMedia(WIDE).matches,
     () => false,
   );
 }

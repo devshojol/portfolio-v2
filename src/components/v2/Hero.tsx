@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { profile } from '@/lib/data';
+import { useIsWideScreen } from '@/lib/media';
 import HeroDim from './HeroDim';
 import { HERO_MOODS, HeroMood } from './HeroMood';
 import FitText from './FitText';
@@ -34,7 +35,10 @@ export default function Hero() {
     };
   }, []);
 
-  const figure = <HeroMood mood={mood} playing={visible} />;
+  // One figure, in one of two places: on the wordmark's last letter on wide
+  // screens, to the right of the caption on phones and tablets.
+  const wide = useIsWideScreen();
+  const figure = wide ? <HeroMood mood={mood} playing={visible} /> : undefined;
 
   return (
     <section
@@ -73,28 +77,31 @@ export default function Hero() {
       </header>
 
       <div
-        className="v2-container v2-enter text-sm"
+        className="v2-container v2-enter flex items-center justify-between gap-4 text-sm"
         style={{ '--enter-delay': '0.1s' } as CSSProperties}
       >
-        <p className="text-black/65">Mood isn&rsquo;t fixed</p>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            shift();
-          }}
-          className="mood-trigger block py-1 text-left font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
-          aria-label={`Current mood: ${HERO_MOODS[mood]}. Change to ${HERO_MOODS[(mood + 1) % HERO_MOODS.length]}`}
-        >
-          click anywhere to shift it.
-        </button>
-        <p
-          className="mt-3 font-mono text-[10px] tracking-[0.12em] text-black/65 uppercase"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {String(mood + 1).padStart(2, '0')} / 04 &nbsp; {HERO_MOODS[mood]}
-        </p>
+        <div className="shrink-0">
+          <p className="text-black/65">Mood isn&rsquo;t fixed</p>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              shift();
+            }}
+            className="mood-trigger block py-1 text-left font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+            aria-label={`Current mood: ${HERO_MOODS[mood]}. Change to ${HERO_MOODS[(mood + 1) % HERO_MOODS.length]}`}
+          >
+            click anywhere to shift it.
+          </button>
+          <p
+            className="mt-3 font-mono text-[10px] tracking-[0.12em] text-black/65 uppercase"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {String(mood + 1).padStart(2, '0')} / 04 &nbsp; {HERO_MOODS[mood]}
+          </p>
+        </div>
+        {!wide && <HeroMood mood={mood} playing={visible} beside />}
       </div>
 
       <div>

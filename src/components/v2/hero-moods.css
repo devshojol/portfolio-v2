@@ -12,6 +12,22 @@
   pointer-events: none;
   letter-spacing: normal;
 }
+/* Phones and tablets: the wordmark's last letter is too small a stage there,
+   so the figure stands in the flow to the right of the caption instead. */
+.hero-mood--beside {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  /* May shrink on the narrowest phones, so it never runs off the edge. */
+  flex: 0 1 auto;
+  min-width: 0;
+  width: min(42vw, 11rem);
+}
+@media (min-width: 768px) {
+  .hero-mood--beside {
+    width: 16rem;
+  }
+}
 /* Out of flow, so the pixel size the runtime writes onto the canvas can never
    feed back into the box it is measured from. */
 .hero-mood-scene {
@@ -21,6 +37,8 @@
   width: 100% !important;
   height: 100% !important;
 }
-html:has(#v2-home[data-moods-visible='true']) .v2-theme-picker {
+/* Only while the button is still in its corner: once it has been dragged it
+   stays exactly where it was dropped, whatever section is on screen. */
+html:has(#v2-home[data-moods-visible='true']) .v2-theme-picker:not([data-moved]) {
   bottom: 1rem;
 }

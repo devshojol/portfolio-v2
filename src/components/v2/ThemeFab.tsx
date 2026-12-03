@@ -112,12 +112,27 @@ export default function ThemeFab() {
       y.set(y.get() + window.innerHeight - EDGE - box.bottom);
   }, [x, y]);
 
+  /**
+   * The corner anchor sits lower while the hero is on screen (hero-moods.css),
+   * which would make a dropped button jump as the page scrolls. Marking it as
+   * moved pins the anchor; the offset absorbs the difference so the button
+   * doesn't shift under the pointer.
+   */
+  const pin = useCallback(() => {
+    const el = root.current;
+    if (!el || el.dataset.moved) return;
+    const before = el.getBoundingClientRect().top;
+    el.dataset.moved = 'true';
+    y.set(y.get() + before - el.getBoundingClientRect().top);
+  }, [y]);
+
   // Put the button back where it was last dropped, and keep it on screen
   // when the window changes size.
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(POSITION_KEY) ?? 'null');
       if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) {
+        if (root.current) root.current.dataset.moved = 'true';
         x.set(saved.x);
         y.set(saved.y);
       }
@@ -169,7 +184,7 @@ export default function ThemeFab() {
         dragListener={false}
         dragControls={controls}
         dragConstraints={bounds}
-        dragElastic={0.12}
+        dragElastic={0}
         dragMomentum={false}
         onDragStart={() => {
           dragged.current = true;
@@ -181,6 +196,7 @@ export default function ThemeFab() {
           // The click that follows the release lands before this timer does.
           setTimeout(() => {
             dragged.current = false;
+            pin();
             keepInView();
             try {
               localStorage.setItem(POSITION_KEY, JSON.stringify({ x: x.get(), y: y.get() }));

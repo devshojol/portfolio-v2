@@ -113,7 +113,10 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${jetbrains.variable} ${bengali.variable}`}
     >
-      <body className="noise antialiased">
+      {/* Browser extensions (ColorZilla's `cz-shortcut-listen`, Grammarly, …)
+          add attributes to <body> before React hydrates. This only quiets the
+          attribute check on this one element, not on anything inside it. */}
+      <body className="noise antialiased" suppressHydrationWarning>
         <Cursor />
         <SmoothScroll>{children}</SmoothScroll>
       </body>
