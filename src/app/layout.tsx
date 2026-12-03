@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import SmoothScroll from "@/components/SmoothScroll";
 import Cursor from "@/components/Cursor";
-import { profile, siteUrl } from "@/lib/data";
+import SmoothScroll from "@/components/SmoothScroll";
+import { profile, siteUrl } from "@/data/portfolio";
 
 /* Self-hosted variable fonts — no external requests, no layout shift. */
 const inter = localFont({
@@ -12,13 +12,7 @@ const inter = localFont({
   style: "normal",
   variable: "--font-inter",
   display: "swap",
-  fallback: [
-    "ui-sans-serif",
-    "system-ui",
-    "-apple-system",
-    "Segoe UI",
-    "sans-serif",
-  ],
+  fallback: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
 const jetbrains = localFont({
@@ -105,14 +99,10 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+/** Root layout: loads the fonts and wraps every route in the custom cursor and smooth scrolling. */
+const RootLayout = ({ children }: Readonly<{ children: React.ReactNode }>) => {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${jetbrains.variable} ${bengali.variable}`}
-    >
+    <html lang="en" className={`${inter.variable} ${jetbrains.variable} ${bengali.variable}`}>
       {/* Browser extensions (ColorZilla's `cz-shortcut-listen`, Grammarly, …)
           add attributes to <body> before React hydrates. This only quiets the
           attribute check on this one element, not on anything inside it. */}
@@ -122,4 +112,6 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
+};
+
+export default RootLayout;

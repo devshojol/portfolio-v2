@@ -25,7 +25,8 @@ const hits = new Map<string, { count: number; reset: number }>();
 const WINDOW_MS = 60_000;
 const LIMIT = 5;
 
-function rateLimited(ip: string) {
+/** Counts a request against its IP and reports whether that IP has passed 5 messages in the current minute. */
+const rateLimited = (ip: string) => {
   const now = Date.now();
   const entry = hits.get(ip);
   if (!entry || now > entry.reset) {
@@ -34,23 +35,23 @@ function rateLimited(ip: string) {
   }
   entry.count += 1;
   return entry.count > LIMIT;
-}
+};
 
 const escape = (s: string) =>
-  s.replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,
-  );
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
-export async function POST(request: Request) {
+/**
+ * Contact form endpoint: rate-limits by IP, drops honeypot hits, validates the fields and sends the message through
+ * Resend. Answers `configured: false` when no API key is set so the form can fall back to a mailto link.
+ */
+export const POST = async (request: Request) => {
   const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? "unknown";
 
   if (rateLimited(ip)) {
     return NextResponse.json(
       { ok: false, error: "Too many messages — please try again in a minute." },
-      { status: 429 },
+      { status: 429 }
     );
   }
 
@@ -72,15 +73,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Please enter your name." }, { status: 400 });
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 160) {
-    return NextResponse.json(
-      { ok: false, error: "Please enter a valid email address." },
-      { status: 400 },
-    );
+    return NextResponse.json({ ok: false, error: "Please enter a valid email address." }, { status: 400 });
   }
   if (message.length < 10 || message.length > 4000) {
     return NextResponse.json(
       { ok: false, error: "Message should be between 10 and 4000 characters." },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -95,7 +93,7 @@ export async function POST(request: Request) {
         configured: false,
         error: "Email delivery isn't configured yet.",
       },
-      { status: 503 },
+      { status: 503 }
     );
   }
 
@@ -124,19 +122,18 @@ export async function POST(request: Request) {
 
     if (!res.ok) {
       const detail = await res.text();
+      // eslint-disable-next-line no-console -- server-side log; the visitor only gets the generic message
       console.error("Resend error:", detail);
       return NextResponse.json(
         { ok: false, error: "Couldn't send the message. Please email me directly." },
-        { status: 502 },
+        { status: 502 }
       );
     }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
+    // eslint-disable-next-line no-console -- server-side log; the visitor only gets the generic message
     console.error(err);
-    return NextResponse.json(
-      { ok: false, error: "Something went wrong. Please email me directly." },
-      { status: 500 },
-    );
+    return NextResponse.json({ ok: false, error: "Something went wrong. Please email me directly." }, { status: 500 });
   }
-}
+};

@@ -53,9 +53,9 @@ npm run lint
 
 ## Editing your content
 
-**Everything personal lives in [`src/lib/data.ts`](src/lib/data.ts)** — name, summary, stats, experience, projects, skills, education, certifications, socials, résumé link and `siteUrl`. Both page versions read from it, so they can't drift.
+**Everything personal lives in [`src/data/portfolio.ts`](src/data/portfolio.ts)** — name, summary, stats, experience, projects, skills, education, certifications, socials, résumé link and `siteUrl`. Both page versions read from it, so they can't drift.
 
-Copy that exists only to serve the main layout — statement lines, bio, keywords, work-card categories, skill clusters, nav links — is in [`src/components/v2/data.ts`](src/components/v2/data.ts), which re-exports from `lib/data.ts` rather than duplicating it.
+Copy that exists only to serve the main layout — statement lines, bio, keywords, work-card categories, skill clusters, nav links — is in [`src/data/v2.ts`](src/data/v2.ts), which re-exports from `data/portfolio.ts` rather than duplicating it.
 
 ### Changing colours
 
@@ -68,7 +68,7 @@ The main page's palette is scoped to `.v2` in [`src/app/v2.css`](src/app/v2.css)
 --v2-muted:  #8b93a1;
 ```
 
-The six selectable accents are the `ACCENTS` array in [`src/components/v2/ThemeFab.tsx`](src/components/v2/ThemeFab.tsx) — keep them light enough that black display type stays legible on a full-bleed field.
+The six selectable accents are the `ACCENTS` array in [`src/constants/theme.ts`](src/constants/theme.ts) — keep them light enough that black display type stays legible on a full-bleed field.
 
 Site-wide tokens (used by `/v1`, `/design` and the shared chrome) are in the `@theme` block at the top of [`src/app/globals.css`](src/app/globals.css):
 
@@ -81,15 +81,15 @@ Site-wide tokens (used by `/v1`, `/design` and the shared chrome) are in the `@t
 
 > ⚠️ Don't name a colour token `base`, `sm`, `lg`, `xl` etc. — those collide with Tailwind's font-size scale and `text-base` would set a colour instead of a size.
 
-The `/v1` 3D scene colours live in `src/components/three/Core.tsx`, `Starfield.tsx` and `Shards.tsx`.
+The `/v1` 3D scene colours live in `src/components/Three/Core.tsx`, `Starfield.tsx` and `Shards.tsx`.
 
 ### Swapping work images
 
-Cards read their image path from `works` in `src/components/v2/data.ts`. Drop a replacement into `public/v2/work/` at the same filename and nothing else needs to change.
+Cards read their image path from `works` in `src/data/v2.ts`. Drop a replacement into `public/v2/work/` at the same filename and nothing else needs to change.
 
 ### Store links
 
-Some Play Store / App Store URLs in `src/lib/data.ts` are placeholder searches. The JSON-LD graph deliberately filters those out (`sameAs` only takes canonical listing URLs) — replace them with the real listings and they'll be asserted.
+Some Play Store / App Store URLs in `src/data/portfolio.ts` are placeholder searches. The JSON-LD graph deliberately filters those out (`sameAs` only takes canonical listing URLs) — replace them with the real listings and they'll be asserted.
 
 ---
 
@@ -148,22 +148,27 @@ src/
 │  ├─ opengraph-image.tsx   # generated 1200x630 OG / Twitter card
 │  ├─ sitemap.ts · robots.ts
 │  └─ api/contact/route.ts  # contact endpoint
-├─ components/
-│  ├─ v2/                   # Hero, HeroMood, About, Works, Skills, Contact,
-│  │                        # SlantFloor, ThemeFab, Reveal, data.ts
-│  ├─ sections/             # /v1 sections — Nav, Hero, Marquee, About,
+├─ components/              # PascalCase folder per page / domain
+│  ├─ V2/                   # Hero, HeroMood, About, Works, Skills, Contact,
+│  │                        # SlantFloor, ThemeFab, Reveal
+│  ├─ Sections/             # /v1 sections — Nav, Hero, Marquee, About,
 │  │                        # Experience, Projects, Skills, Contact, Footer
-│  ├─ three/                # Scene, Core, Starfield, Shards
-│  ├─ design/               # Design Lab — Aurora, folders, Office, Sword, GSAP demos
-│  ├─ avengers/             # experience shell, choreography, sections
-│  ├─ ui/                   # Reveal, TiltCard, Magnetic, PhoneMock, SectionHeading
-│  ├─ Cursor.tsx · ScrollProgress.tsx · SmoothScroll.tsx
-├─ fonts/                   # self-hosted Inter, JetBrains Mono, Noto Sans Bengali
-├─ lib/
-│  ├─ data.ts               # ← all your content
-│  ├─ media.ts              # reduced-motion / pointer / can-render-scene hooks
-│  └─ rng.ts
-└─ utils/cn.ts
+│  ├─ Three/                # Scene, Core, Starfield, Shards
+│  ├─ Design/               # Design Lab — Aurora, folders, Office, Sword, GSAP demos
+│  ├─ Avengers/             # experience shell, HUD, video stage, Sections/
+│  ├─ Common/               # shared primitives — Reveal, TiltCard, Magnetic, PhoneMock, SectionHeading
+│  └─ Cursor.tsx · ScrollProgress.tsx · SmoothScroll.tsx
+├─ hooks/                   # use<Name>.ts, one hook per file, default export
+│                           # (reduced motion, pointer, wide screen, can-render-scene,
+│                           #  arrived, section choreography, video preload)
+├─ data/
+│  ├─ portfolio.ts          # ← all your content, re-exported from profile.ts,
+│  │                        #   experience.ts, projects.ts, skills.ts, navigation.ts
+│  └─ v2.ts                 # copy that only the main layout uses
+├─ constants/               # avengers clips, theme accents, skills timings, shaders
+├─ utils/                   # cn, gsap (plugin registration), jump, mediaQuery,
+│                           # rng, scrollDriver, slant
+└─ fonts/                   # self-hosted Inter, JetBrains Mono, Noto Sans Bengali
 ```
 
 ---

@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/data";
+import { siteUrl } from "@/data/portfolio";
 
-export default function robots(): MetadataRoute.Robots {
+/** Builds robots.txt: everything crawlable except `/api/`, with a pointer to the sitemap. */
+const robots = (): MetadataRoute.Robots => {
   return {
     rules: [
       {
@@ -14,4 +15,6 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: `${siteUrl}/sitemap.xml`,
     host: siteUrl,
   };
-}
+};
+
+export default robots;

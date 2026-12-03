@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/data";
+import { siteUrl } from "@/data/portfolio";
 
 /**
  * Only the routes that are actually indexable.
@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/data";
  * and `/avengers` are both `noindex` — a sitemap entry would ask Google to
  * index exactly what their own robots tag refuses.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+const sitemap = (): MetadataRoute.Sitemap => {
   return [
     {
       url: siteUrl,
@@ -24,4 +24,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.5,
     },
   ];
-}
+};
+
+export default sitemap;

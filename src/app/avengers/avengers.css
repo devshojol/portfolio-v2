@@ -70,7 +70,7 @@
 /* Corner brackets, drawn with borders on two pseudo-elements. */
 .av-bracket::before,
 .av-bracket::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 14px;
   height: 14px;
@@ -112,11 +112,7 @@
 
 /* CRT-ish line texture over the video — subtle, just enough to unify grain. */
 .av-scan {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.05) 0 1px,
-    transparent 1px 3px
-  );
+  background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px);
 }
 
 .av-grid {

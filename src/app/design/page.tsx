@@ -1,19 +1,19 @@
-'use client';
+"use client";
 
-import FolderButton from '@/components/design/FolderButton';
-import AnalogClock from '@/components/design/AnalogClock';
+import AnalogClock from "@/components/Design/AnalogClock";
+import AuroraGradient from "@/components/Design/AuroraGradient";
+import DesignCursor from "@/components/Design/DesignCursor";
+import FolderButton from "@/components/Design/FolderButton";
+import Fun from "@/components/Design/Fun";
+import GsapAnimation from "@/components/Design/GsapAnimation/GsapAnimation";
+import Navbar from "@/components/Design/Navbar";
+import Office from "@/components/Design/Office/Office";
+import ProfileCard from "@/components/Design/ProfileCard";
+import Projects from "@/components/Design/Projects";
+import Sword from "@/components/Design/Sword/Sword";
 
-import Navbar from '@/components/design/Navbar';
-import AuroraGradient from '@/components/design/AuroraGradient';
-import DesignCursor from '@/components/design/DesignCursor';
-import ProfileCard from '@/components/design/ProfileCard';
-import Projects from '@/components/design/Projects';
-import Fun from '@/components/design/Fun';
-import Office from '@/components/design/Office/Office';
-import Sword from '@/components/design/Sword/Sword';
-import GsapAnimation from '@/components/design/GsapAnimation';
-
-function Design() {
+/** Route for `/design`: a desktop-style playground with a clock, profile card and draggable folders that open demos. */
+const Design = () => {
   return (
     <main className="cursor-hidden relative h-full max-h-screen min-h-screen w-full overflow-hidden">
       <AuroraGradient />
@@ -45,6 +45,6 @@ function Design() {
       <ProfileCard />
     </main>
   );
-}
+};
 
 export default Design;

@@ -61,8 +61,8 @@ html:has(.v2) body::-webkit-scrollbar {
    native condensed faces are tried first for anyone who has them. */
 .v2-display {
   font-family:
-    'Helvetica Neue Condensed Bold', 'HelveticaNeue-CondensedBold', var(--font-inter),
-    'Helvetica Neue', Arial, sans-serif;
+    "Helvetica Neue Condensed Bold", "HelveticaNeue-CondensedBold", var(--font-inter), "Helvetica Neue", Arial,
+    sans-serif;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: -0.052em;
@@ -71,7 +71,7 @@ html:has(.v2) body::-webkit-scrollbar {
 
 /* Small all-caps labels: the (01) / (About Me) / © 2026 rail and buttons. */
 .v2-label {
-  font-family: var(--font-inter), 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.14em;

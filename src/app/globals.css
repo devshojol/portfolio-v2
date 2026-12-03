@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @theme {
   /* ── Surfaces: midnight blue ─────────────────────────── */
@@ -21,10 +21,8 @@
   --color-ink-dim: #9aabc4;
   --color-ink-faint: #5f7191;
 
-  --font-sans:
-    var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
-  --font-mono: var(--font-mono-jb), var(--font-bengali), ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono-jb), var(--font-bengali), ui-monospace, "SF Mono", Menlo, monospace;
 
   --animate-marquee: marquee 34s linear infinite;
   --animate-float: float 7s ease-in-out infinite;
@@ -193,13 +191,7 @@ body {
 }
 
 @utility text-gradient {
-  background: linear-gradient(
-    100deg,
-    #ffffff 0%,
-    #cbe9f7 38%,
-    var(--color-accent) 72%,
-    var(--color-indigo) 100%
-  );
+  background: linear-gradient(100deg, #ffffff 0%, #cbe9f7 38%, var(--color-accent) 72%, var(--color-indigo) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -214,16 +206,8 @@ body {
 
 @utility grid-lines {
   background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
-      transparent 1px
-    );
+    linear-gradient(to right, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 55%, transparent) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
@@ -239,7 +223,7 @@ body {
 
 /* Noise film grain */
 .noise::after {
-  content: '';
+  content: "";
   position: fixed;
   inset: 0;
   z-index: 60;

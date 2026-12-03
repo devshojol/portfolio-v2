@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import Lenis from 'lenis';
-import { usePrefersReducedMotion } from '@/lib/media';
+import Lenis from "lenis";
+import { useEffect } from "react";
+import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 
 /**
  * The live instance, for the rare caller that has to drive the scroll itself
@@ -11,9 +11,11 @@ import { usePrefersReducedMotion } from '@/lib/media';
  * Null when reduced motion is on, since there is no Lenis to hand out.
  */
 let current: Lenis | null = null;
+/** Returns the active Lenis instance, or null when smooth scrolling is off. */
 export const getLenis = () => current;
 
-export default function SmoothScroll({ children }: { children: React.ReactNode }) {
+/** Runs Lenis smooth scrolling for the whole app; does nothing when the visitor prefers reduced motion. */
+const SmoothScroll = ({ children }: { children: React.ReactNode }) => {
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -43,17 +45,17 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       if (e.defaultPrevented) return;
       const anchor = (e.target as HTMLElement)?.closest?.('a[href^="#"]');
       if (!anchor) return;
-      const id = anchor.getAttribute('href');
-      if (!id || id === '#') return;
+      const id = anchor.getAttribute("href");
+      if (!id || id === "#") return;
       const el = document.querySelector(id);
       if (!el) return;
       e.preventDefault();
       lenis.scrollTo(el as HTMLElement, { offset: -80, duration: 1.25 });
     };
 
-    document.addEventListener('click', onClick);
+    document.addEventListener("click", onClick);
     return () => {
-      document.removeEventListener('click', onClick);
+      document.removeEventListener("click", onClick);
       cancelAnimationFrame(frame);
       lenis.destroy();
       current = null;
@@ -61,4 +63,6 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
   }, [reduced]);
 
   return <>{children}</>;
-}
+};
+
+export default SmoothScroll;

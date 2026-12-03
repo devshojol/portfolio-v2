@@ -1,8 +1,9 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
-import { useHasFinePointer, usePrefersReducedMotion } from '@/lib/media';
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import useHasFinePointer from "@/hooks/useHasFinePointer";
+import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 
 /**
  * A two-part cursor: a square that tracks 1:1 and a larger frame that lags
@@ -15,7 +16,7 @@ import { useHasFinePointer, usePrefersReducedMotion } from '@/lib/media';
  * background colour, and without it the cursor would vanish the moment it
  * crossed onto the accent field.
  */
-export default function Cursor() {
+const Cursor = () => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
@@ -25,7 +26,7 @@ export default function Cursor() {
   // The /design sandbox has its own DesignCursor (a reticle) — two custom
   // cursors rendered at once would fight each other visually.
   const pathname = usePathname();
-  const enabled = finePointer && !reduced && !pathname?.startsWith('/design');
+  const enabled = finePointer && !reduced && !pathname?.startsWith("/design");
 
   useEffect(() => {
     if (!enabled) return;
@@ -45,13 +46,11 @@ export default function Cursor() {
         shown = true;
         ring.x = pos.x;
         ring.y = pos.y;
-        if (wrapRef.current) wrapRef.current.style.opacity = '1';
+        if (wrapRef.current) wrapRef.current.style.opacity = "1";
       }
 
       const el = e.target as HTMLElement | null;
-      const interactive = !!el?.closest?.(
-        'a, button, input, textarea, [role="button"], [data-cursor="grow"]'
-      );
+      const interactive = !!el?.closest?.('a, button, input, textarea, [role="button"], [data-cursor="grow"]');
       targetScale = interactive ? 2.1 : 1;
 
       if (dotRef.current) {
@@ -75,11 +74,11 @@ export default function Cursor() {
       frame = requestAnimationFrame(loop);
     };
 
-    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener("pointermove", onMove, { passive: true });
     frame = requestAnimationFrame(loop);
 
     return () => {
-      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(frame);
     };
   }, [enabled]);
@@ -91,24 +90,25 @@ export default function Cursor() {
       ref={wrapRef}
       aria-hidden
       style={{ opacity: 0 }}
-      className="pointer-events-none fixed inset-0 z-70 hidden transition-opacity duration-300 md:block"
-    >
+      className="pointer-events-none fixed inset-0 z-70 hidden transition-opacity duration-300 md:block">
       <div
         ref={ringRef}
         style={{
-          borderColor: 'var(--cursor-accent)',
-          boxShadow: '0 0 0 1.5px rgb(0 0 0 / 0.8), inset 0 0 0 1.5px rgb(0 0 0 / 0.8)',
+          borderColor: "var(--cursor-accent)",
+          boxShadow: "0 0 0 1.5px rgb(0 0 0 / 0.8), inset 0 0 0 1.5px rgb(0 0 0 / 0.8)",
         }}
         className="absolute top-0 left-0 h-9 w-9 border will-change-transform"
       />
       <div
         ref={dotRef}
         style={{
-          backgroundColor: 'var(--cursor-accent)',
-          boxShadow: '0 0 0 2px rgb(0 0 0 / 0.85)',
+          backgroundColor: "var(--cursor-accent)",
+          boxShadow: "0 0 0 2px rgb(0 0 0 / 0.85)",
         }}
         className="absolute top-0 left-0 h-2 w-2 will-change-transform"
       />
     </div>
   );
-}
+};
+
+export default Cursor;

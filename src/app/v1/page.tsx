@@ -1,14 +1,14 @@
-import Nav from '@/components/sections/Nav';
-import Hero from '@/components/sections/Hero';
-import Marquee from '@/components/sections/Marquee';
-import About from '@/components/sections/About';
-import Experience from '@/components/sections/Experience';
-import Projects from '@/components/sections/Projects';
-import Skills from '@/components/sections/Skills';
-import Contact from '@/components/sections/Contact';
-import Footer from '@/components/sections/Footer';
-import ScrollProgress from '@/components/ScrollProgress';
-import type { Metadata } from 'next';
+import type { Metadata } from "next";
+import ScrollProgress from "@/components/ScrollProgress";
+import About from "@/components/Sections/About";
+import Contact from "@/components/Sections/Contact";
+import Experience from "@/components/Sections/Experience";
+import Footer from "@/components/Sections/Footer";
+import Hero from "@/components/Sections/Hero";
+import Marquee from "@/components/Sections/Marquee";
+import Nav from "@/components/Sections/Nav";
+import Projects from "@/components/Sections/Projects";
+import Skills from "@/components/Sections/Skills";
 
 /**
  * The previous homepage, kept reachable at /v1. Left out of search so the site
@@ -16,14 +16,15 @@ import type { Metadata } from 'next';
  * while it was the alternate.
  */
 export const metadata: Metadata = {
-  title: 'Portfolio v1',
+  title: "Portfolio v1",
   description:
-    'The first cut of the Shojol Islam portfolio — a WebGL hero with a morphing metallic core, orbital rings and a particle starfield.',
-  alternates: { canonical: '/v1' },
+    "The first cut of the Shojol Islam portfolio — a WebGL hero with a morphing metallic core, orbital rings and a particle starfield.",
+  alternates: { canonical: "/v1" },
   robots: { index: false, follow: true },
 };
 
-export default function Home() {
+/** Route for `/v1`: the earlier single-page portfolio, kept reachable but not indexed. */
+const Home = () => {
   return (
     <>
       <ScrollProgress />
@@ -40,4 +41,6 @@ export default function Home() {
       <Footer />
     </>
   );
-}
+};
+
+export default Home;
