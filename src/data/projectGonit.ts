@@ -28,7 +28,7 @@ export const gonitDetail: ProjectDetail = {
     statement:
       "Olympiad-style practice in five-question sets: pick an answer, see straight away whether it was right, and watch the streak and XP move.",
     stats: [
-      { value: "3,000+", label: "original questions, by grade and topic" },
+      { value: "15,000+", label: "live questions, by grade and topic" },
       { value: "2", label: "stores it ships to, from one codebase" },
     ],
   },
